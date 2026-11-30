@@ -9,8 +9,9 @@ the network cleaner/optimiser) is included here and free.
 
 ## Download and run
 
-1. Download the latest zip from [Releases](https://github.com/cytusmc-arch/onyxtweaks/releases)
-   (or **Code -> Download ZIP** on this page) and extract the whole folder.
+1. Download the latest zip from [onyxtweaks.pages.dev](https://onyxtweaks.pages.dev/#download)
+   (or **Code -> Download ZIP** on this page) and extract the whole folder. The site lists the zip's
+   SHA-256 on its [Security page](https://onyxtweaks.pages.dev/security) so you can verify it.
 2. Run `Optimiser.exe` and accept the UAC prompt. `Optimiser.bat` does the same thing if you prefer a script.
 3. Nothing changes until you flip a switch, press **Apply recommended**, or confirm a cleanup.
 
