@@ -1,4 +1,4 @@
 ONYX Optimiser - free and open source (MIT licence)
 Extract the whole zip first, then start Optimiser.exe and click Yes on the Windows (UAC) prompt.
-Won't start? See "IF IT WON'T START" in README.txt.
-Source code, issues and releases: https://github.com/cytusmc-arch/onyxtweaks
+Won't start? See "If it won't start" in README.md.
+Source code and issues: https://github.com/cytusmc-arch/onyxtweaks

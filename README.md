@@ -48,6 +48,22 @@ Kilo as a fallback): OS, CPU, GPU, RAM, disks, power plan, network adapters, ins
 processes, startup entries, detected games, plus your answers and the tweak catalog. No account, name or
 licence data is sent. The assistant only runs when you use it.
 
+## If it won't start
+
+- Extract the whole zip first (right-click > **Extract All**). Running from inside the zip loses settings.
+- Start `Optimiser.exe` or `Optimiser.bat`. Avoid right-click > **Run with PowerShell**, which breaks on
+  folder names that contain an apostrophe.
+- Say Yes to the UAC prompt. If Windows asks for a different administrator's password, ONYX runs as that
+  account and per-user tweaks change that account's settings, not yours (ONYX warns you).
+- "Already running": only one copy can be open, so switch to the existing ONYX window.
+- "Constrained Language" or a script-policy error means a work or school policy blocks PowerShell. ONYX
+  can't run there; ask the PC's administrator.
+- In a read-only folder (CD, network share, protected folder) ONYX keeps settings and logs in
+  `%LOCALAPPDATA%\ONYX-Optimiser\data`. Folder names with `[ ]` or very long paths run through a short
+  link in `%LOCALAPPDATA%\ONYX-Optimiser\run`, which you can delete any time.
+- Errors are logged to `data\onyx-errors.log` (or the `%LOCALAPPDATA%` folder above). A damaged settings
+  file is renamed to `*.corrupt` and ONYX starts fresh.
+
 ## Project layout
 
 ```
