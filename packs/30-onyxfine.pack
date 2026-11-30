@@ -1,0 +1,2960 @@
+### TWEAK
+# NAME: Enable ANSI Escape Sequences [OnyxFine]
+# CAT: System [extreme]
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 1 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "reg add `"HKCU\CONSOLE`" /v `"VirtualTerminalLevel`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: Creating Restore Point [OnyxFine]
+# CAT: System [extreme]
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 1 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "reg add `"HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\SystemRestore`" /v `"SystemRestorePointCreationFrequency`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: Disable UAC [OnyxFine]
+# CAT: System [extreme]
+# RISK: Dangerous
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 1 registry/command operations from OnyxFine Performance Batch.
+# APPLY
+cmd /s /c "reg add `"HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System`" /v `"EnableLUA`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+# REVERT
+cmd /s /c "reg delete "HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System" /v "EnableLUA" /f"
+### END
+### TWEAK
+# NAME: BCD Tweaks [OnyxFine]
+# CAT: Kernel & Memory [extreme]
+# RISK: Risky
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 27 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+& { if (Get-Command Get-BitLockerVolume -ErrorAction SilentlyContinue) { $blv = Get-BitLockerVolume -MountPoint $env:SystemDrive -ErrorAction SilentlyContinue; if ($blv -and [string]$blv.ProtectionStatus -eq "On") { Suspend-BitLocker -MountPoint $env:SystemDrive -RebootCount 1 -ErrorAction SilentlyContinue | Out-Null; Write-Output "BitLocker is paused for one restart so this boot change does not ask for the recovery key." } }; $bad = @(); $ok = 0; foreach ($e in @(@('useplatformclock', 'No'), @('useplatformtick', 'No'), @('disabledynamictick', 'Yes'), @('tscsyncpolicy', 'Enhanced'), @('firstmegabytepolicy', 'UseAll'), @('avoidlowmemory', '0x8000000'), @('nolowmem', 'Yes'), @('allowedinmemorysettings', '0x0'), @('isolatedcontext', 'No'), @('vsmlaunchtype', 'Off'), @('vm', 'No'), @('x2apicpolicy', 'Enable'), @('configaccesspolicy', 'Default'), @('MSI', 'Default'), @('usephysicaldestination', 'No'), @('usefirmwarepcisettings', 'No'), @('disableelamdrivers', 'Yes'), @('pae', 'ForceEnable'), @('nx', 'optout'), @('highestmode', 'Yes'), @('forcefipscrypto', 'No'), @('noumex', 'Yes'), @('uselegacyapicmode', 'No'), @('ems', 'No'), @('extendedinput', 'Yes'), @('debug', 'No'), @('hypervisorlaunchtype', 'Off'))) { cmd /s /c ("bcdedit /set " + $e[0] + " " + $e[1]) | Out-Null; if ($LASTEXITCODE) { $bad += $e[0] } else { $ok++ } }; if ($ok -eq 0) { throw "bcdedit refused every boot setting (needs administrator rights, or Secure Boot policy)." }; if ($bad.Count) { Write-Output ("Not supported on this PC (left unchanged): " + ($bad -join ", ")) }; Write-Output ("" + $ok + " boot setting(s) changed - reboot to apply.") }
+# REVERT
+### END
+### TWEAK
+# NAME: BCD Tweaks [OnyxFine]
+# CAT: Kernel & Memory [extreme]
+# RISK: Risky
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 3 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+& { if (Get-Command Get-BitLockerVolume -ErrorAction SilentlyContinue) { $blv = Get-BitLockerVolume -MountPoint $env:SystemDrive -ErrorAction SilentlyContinue; if ($blv -and [string]$blv.ProtectionStatus -eq "On") { Suspend-BitLocker -MountPoint $env:SystemDrive -RebootCount 1 -ErrorAction SilentlyContinue | Out-Null; Write-Output "BitLocker is paused for one restart so this boot change does not ask for the recovery key." } }; $bad = @(); $ok = 0; foreach ($e in @(@('useplatformclock', 'No'), @('useplatformtick', 'No'), @('disabledynamictick', 'Yes'))) { cmd /s /c ("bcdedit /set " + $e[0] + " " + $e[1]) | Out-Null; if ($LASTEXITCODE) { $bad += $e[0] } else { $ok++ } }; if ($ok -eq 0) { throw "bcdedit refused every boot setting (needs administrator rights, or Secure Boot policy)." }; if ($bad.Count) { Write-Output ("Not supported on this PC (left unchanged): " + ($bad -join ", ")) }; Write-Output ("" + $ok + " boot setting(s) changed - reboot to apply.") }
+# REVERT
+### END
+### TWEAK
+# NAME: Disable Mitigations [OnyxFine]
+# CAT: Kernel & Memory [extreme]
+# RISK: Dangerous
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 10 registry/command operations from OnyxFine Performance Batch.
+# APPLY
+cmd /s /c "reg add `"HKLM\SOFTWARE\Policies\Microsoft\FVE`" /v `"DisableExternalDMAUnderLock`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SOFTWARE\Policies\Microsoft\Windows\DeviceGuard`" /v `"EnableVirtualizationBasedSecurity`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SOFTWARE\Policies\Microsoft\Windows\DeviceGuard`" /v `"HVCIMATRequired`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\kernel`" /v `"DisableExceptionChainValidation`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\kernel`" /v `"KernelSEHOPEnabled`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\Memory Management`" /v `"EnableCfg`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\Session Manager`" /v `"ProtectionMode`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\Memory Management`" /v `"FeatureSettings`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\Memory Management`" /v `"FeatureSettingsOverride`" /t REG_DWORD /d `"3`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\Memory Management`" /v `"FeatureSettingsOverrideMask`" /t REG_DWORD /d `"3`" /f >> APB_Log.txt"
+# REVERT
+cmd /s /c "reg delete "HKLM\SOFTWARE\Policies\Microsoft\FVE" /v "DisableExternalDMAUnderLock" /f"
+cmd /s /c "reg delete "HKLM\SOFTWARE\Policies\Microsoft\Windows\DeviceGuard" /v "EnableVirtualizationBasedSecurity" /f"
+cmd /s /c "reg delete "HKLM\SOFTWARE\Policies\Microsoft\Windows\DeviceGuard" /v "HVCIMATRequired" /f"
+cmd /s /c "reg delete "HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\kernel" /v "DisableExceptionChainValidation" /f"
+cmd /s /c "reg delete "HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\kernel" /v "KernelSEHOPEnabled" /f"
+cmd /s /c "reg delete "HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\Memory Management" /v "EnableCfg" /f"
+cmd /s /c "reg delete "HKLM\SYSTEM\CurrentControlSet\Control\Session Manager" /v "ProtectionMode" /f"
+cmd /s /c "reg delete "HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\Memory Management" /v "FeatureSettings" /f"
+cmd /s /c "reg delete "HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\Memory Management" /v "FeatureSettingsOverride" /f"
+cmd /s /c "reg delete "HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\Memory Management" /v "FeatureSettingsOverrideMask" /f"
+### END
+### TWEAK
+# NAME: Sub Mitigations [OnyxFine]
+# CAT: Kernel & Memory [extreme]
+# RISK: Dangerous
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 1 registry/command operations from OnyxFine Performance Batch.
+# APPLY
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\kernel`" /v `"MitigationOptions`" /t REG_BINARY /d `"222222222222222222222222222222222222222222222222`" /f >> APB_Log.txt"
+# REVERT
+cmd /s /c "reg delete "HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\kernel" /v "MitigationOptions" /f"
+### END
+### TWEAK
+# NAME: NTFS Tweaks [OnyxFine]
+# CAT: System [extreme]
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 5 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "fsutil behavior set memoryusage 2 >> APB_Log.txt"
+cmd /s /c "fsutil behavior set mftzone 4 >> APB_Log.txt"
+cmd /s /c "fsutil behavior set disablelastaccess 1 >> APB_Log.txt"
+cmd /s /c "fsutil behavior set disabledeletenotify 0 >> APB_Log.txt"
+cmd /s /c "fsutil behavior set encryptpagingfile 0 >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: Win32Priority [OnyxFine]
+# CAT: Kernel & Memory [extreme]
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 1 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\PriorityControl`" /v `"Win32PrioritySeparation`" /t REG_DWORD /d `"38`" /f >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: Large System Cache [OnyxFine]
+# CAT: Kernel & Memory [extreme]
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 1 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\Memory Management`" /v `"LargeSystemCache`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: Disable Fast Startup [OnyxFine]
+# CAT: Kernel & Memory [extreme]
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 1 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\Power`" /v `"HiberbootEnabled`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: Disable Hibernation [OnyxFine]
+# CAT: Kernel & Memory [extreme]
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 3 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "powercfg /h off"
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\Power`" /v `"HibernateEnabled`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\Power`" /v `"SleepReliabilityDetailedDiagnostics`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: Disable Sleep Study [OnyxFine]
+# CAT: Kernel & Memory [extreme]
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 1 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\Power`" /v `"SleepStudyDisabled`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: Disable DEP [OnyxFine]
+# CAT: Kernel & Memory [extreme]
+# RISK: Dangerous
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 1 registry/command operations from OnyxFine Performance Batch.
+# APPLY
+cmd /s /c "reg add `"HKLM\SOFTWARE\Policies\Microsoft\Internet Explorer\Main`" /v `"DEPOff`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+# REVERT
+cmd /s /c "reg delete "HKLM\SOFTWARE\Policies\Microsoft\Internet Explorer\Main" /v "DEPOff" /f"
+### END
+### TWEAK
+# NAME: Disable Automatic Maintenance [OnyxFine]
+# CAT: Kernel & Memory [extreme]
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 1 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "reg add `"HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Schedule\Maintenance`" /v `"MaintenanceDisabled`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: Disable Paging Executive [OnyxFine]
+# CAT: Kernel & Memory [extreme]
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 1 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\Memory Management`" /v `"DisablePagingExecutive`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: Force contiguous memory allocation in the DirectX Graphics Kernel (melodytheneko) [OnyxFine]
+# CAT: GPU Tweaks [extreme]
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 1 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\GraphicsDrivers`" /v `"DpiMapIommuContiguous`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: Disable FTH [OnyxFine]
+# CAT: Kernel & Memory [extreme]
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 1 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "reg add `"HKLM\SOFTWARE\Microsoft\FTH`" /v `"Enabled`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: Disable ASLR [OnyxFine]
+# CAT: Kernel & Memory [extreme]
+# RISK: Dangerous
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 1 registry/command operations from OnyxFine Performance Batch.
+# APPLY
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\Memory Management`" /v `"MoveImages`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+# REVERT
+cmd /s /c "reg delete "HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\Memory Management" /v "MoveImages" /f"
+### END
+### TWEAK
+# NAME: Disable Power Throttling [OnyxFine]
+# CAT: Kernel & Memory [extreme]
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 12 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\Session Manager`" /v `"CoalescingTimerInterval`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\Power`" /v `"CoalescingTimerInterval`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\Memory Management`" /v `"CoalescingTimerInterval`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\kernel`" /v `"CoalescingTimerInterval`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\Executive`" /v `"CoalescingTimerInterval`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\Power\ModernSleep`" /v `"CoalescingTimerInterval`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\Power`" /v `"CoalescingTimerInterval`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\Power`" /v `"PlatformAoAcOverride`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\Power`" /v `"EnergyEstimationEnabled`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\Power`" /v `"EventProcessorEnabled`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\Power`" /v `"CsEnabled`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\Power\PowerThrottling`" /v `"PowerThrottlingOff`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: Enable HAGS [OnyxFine]
+# CAT: GPU Tweaks [extreme]
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 1 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\GraphicsDrivers`" /v `"HwSchMode`" /t REG_DWORD /d `"2`" /f >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: Enable Distribute Timers [OnyxFine]
+# CAT: GPU Tweaks [extreme]
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 1 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+Write-Output "No action - this tweak was retired (caused instability on some systems)."
+# REVERT
+Write-Output "No action - this tweak was retired (caused instability on some systems)."
+### END
+### TWEAK
+# NAME: Enable GameMode [OnyxFine]
+# CAT: UI & Snappiness
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 2 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "reg add `"HKCU\SOFTWARE\Microsoft\GameBar`" /v `"AllowAutoGameMode`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKCU\SOFTWARE\Microsoft\GameBar`" /v `"AutoGameModeEnabled`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: Enable Gamebar [OnyxFine]
+# CAT: UI & Snappiness
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 2 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "reg add `"HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\GameDVR`" /v `"AppCaptureEnabled`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SOFTWARE\Microsoft\WindowsRuntime\ActivatableClassId\Windows.Gaming.GameBar.PresenceServer.Internal.PresenceWriter`" /v `"ActivationType`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: MenuShowDelay [OnyxFine]
+# CAT: UI & Snappiness
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 1 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "reg add `"HKCU\Control Panel\Desktop`" /v `"MenuShowDelay`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: Disable GpuEnergyDrv [OnyxFine]
+# CAT: GPU Tweaks [extreme]
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 2 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Services\GpuEnergyDrv`" /v `"Start`" /t REG_DWORD /d `"4`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Services\GpuEnergyDr`" /v `"Start`" /t REG_DWORD /d `"4`" /f >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: Disable Energy Logging [OnyxFine]
+# CAT: GPU Tweaks [extreme]
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 3 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\Power\EnergyEstimation\TaggedEnergy`" /v `"DisableTaggedEnergyLogging`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\Power\EnergyEstimation\TaggedEnergy`" /v `"TelemetryMaxApplication`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\Power\EnergyEstimation\TaggedEnergy`" /v `"TelemetryMaxTagPerApplication`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: Disable Windows Insider Experiments [OnyxFine]
+# CAT: Privacy & Telemetry
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 2 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "reg add `"HKLM\SOFTWARE\Microsoft\PolicyManager\current\device\System`" /v `"AllowExperimentation`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SOFTWARE\Microsoft\PolicyManager\default\System\AllowExperimentation`" /v `"value`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: MMCSS [OnyxFine]
+# CAT: System [extreme]
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 7 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "reg add `"HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile`" /v `"NoLazyMode`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile`" /v `"AlwaysOn`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile\Tasks\Games`" /v `"GPU Priority`" /t REG_DWORD /d `"8`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile\Tasks\Games`" /v `"Priority`" /t REG_DWORD /d `"6`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile\Tasks\Games`" /v `"Scheduling Category`" /t REG_SZ /d `"High`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile\Tasks\Games`" /v `"SFIO Priority`" /t REG_SZ /d `"High`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile\Tasks\Games`" /v `"Latency Sensitive`" /t REG_SZ /d `"True`" /f >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: Timestamp [OnyxFine]
+# CAT: Kernel & Memory [extreme]
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 2 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "reg add `"HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Reliability`" /v `"TimeStampInterval`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Reliability`" /v `"IoPriority`" /t REG_DWORD /d `"3`" /f >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: CSRSS [OnyxFine]
+# CAT: Kernel & Memory [extreme]
+# RISK: Risky
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 2 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "reg add `"HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\csrss.exe\PerfOptions`" /v `"CpuPriorityClass`" /t REG_DWORD /d `"4`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\csrss.exe\PerfOptions`" /v `"IoPriority`" /t REG_DWORD /d `"3`" /f >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: System Responsiveness [OnyxFine]
+# CAT: Kernel & Memory [extreme]
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 1 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "reg add `"HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile`" /v `"SystemResponsiveness`" /t REG_DWORD /d `"10`" /f >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: Disable Windows Remediation [OnyxFine]
+# CAT: Privacy & Telemetry
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 1 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "reg add `"HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\ContentDeliveryManager`" /v `"RemediationRequired`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: Disable Windows Tips [OnyxFine]
+# CAT: Privacy & Telemetry
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 1 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "reg add `"HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\ContentDeliveryManager`" /v `"SoftLandingEnabled`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: Disable Windows Spotlight [OnyxFine]
+# CAT: Privacy & Telemetry
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 1 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "reg add `"HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\ContentDeliveryManager`" /v `"RotatingLockScreenOverlayEnabled`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: Disable Shared Experiences [OnyxFine]
+# CAT: Privacy & Telemetry
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 2 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "reg add `"HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\CDP`" /v `"CdpSessionUserAuthzPolicy`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\CDP`" /v `"NearShareChannelUserAuthzPolicy`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: Stop Explorer from Showing Frequent/Recent Files [OnyxFine]
+# CAT: Privacy & Telemetry
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 4 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "reg add `"HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer`" /v `"ShowFrequent`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer`" /v `"ShowRecent`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer`" /v `"TelemetrySalt`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Explorer`" /v `"NoRecentDocsHistory`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: Disable Tailored Experiences [OnyxFine]
+# CAT: Privacy & Telemetry
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 1 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "reg add `"HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Privacy`" /v `"TailoredExperiencesWithDiagnosticDataEnabled`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: Disable Search History Logging [OnyxFine]
+# CAT: Privacy & Telemetry
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 1 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "reg add `"HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Search`" /v `"HistoryViewEnabled`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: Disable Device History [OnyxFine]
+# CAT: Privacy & Telemetry
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 1 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "reg add `"HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Search`" /v `"DeviceHistoryEnabled`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: Disable Bing Search [OnyxFine]
+# CAT: Privacy & Telemetry
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 1 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "reg add `"HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Search`" /v `"BingSearchEnabled`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: Disable Notifications [OnyxFine]
+# CAT: Privacy & Telemetry
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 10 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "reg add `"HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\PushNotifications`" /v `"ToastEnabled`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Notifications\Settings`" /v `"NOC_GLOBAL_SETTING_ALLOW_NOTIFICATION_SOUND`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Notifications\Settings`" /v `"NOC_GLOBAL_SETTING_ALLOW_CRITICAL_TOASTS_ABOVE_LOCK`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Notifications\Settings\QuietHours`" /v `"Enabled`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Notifications\Settings\windows.immersivecontrolpanel_cw5n1h2txyewy!microsoft.windows.immersivecontrolpanel`" /v `"Enabled`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Notifications\Settings\Windows.SystemToast.AutoPlay`" /v `"Enabled`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Notifications\Settings\Windows.SystemToast.LowDisk`" /v `"Enabled`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Notifications\Settings\Windows.SystemToast.Print.Notification`" /v `"Enabled`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Notifications\Settings\Windows.SystemToast.SecurityAndMaintenance`" /v `"Enabled`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Notifications\Settings\Windows.SystemToast.WiFiNetworkManager`" /v `"Enabled`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: Windows Privacy Settings [OnyxFine]
+# CAT: Privacy & Telemetry
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 27 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "reg add `"HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\activity`" /v `"Value`" /t REG_SZ /d `"Deny`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\appDiagnostics`" /v `"Value`" /t REG_SZ /d `"Deny`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\appointments`" /v `"Value`" /t REG_SZ /d `"Deny`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\bluetoothSync`" /v `"Value`" /t REG_SZ /d `"Deny`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\broadFileSystemAccess`" /v `"Value`" /t REG_SZ /d `"Deny`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\cellularData`" /v `"Value`" /t REG_SZ /d `"Deny`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\cellularData\Microsoft.Win32WebViewHost_cw5n1h2txyewy`" /v `"Value`" /t REG_SZ /d `"Allow`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\chat`" /v `"Value`" /t REG_SZ /d `"Deny`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\contacts`" /v `"Value`" /t REG_SZ /d `"Deny`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\documentsLibrary`" /v `"Value`" /t REG_SZ /d `"Deny`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\email`" /v `"Value`" /t REG_SZ /d `"Deny`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\gazeInput`" /v `"Value`" /t REG_SZ /d `"Deny`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\location`" /v `"Value`" /t REG_SZ /d `"Deny`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\location\Microsoft.Win32WebViewHost_cw5n1h2txyewy`" /v `"Value`" /t REG_SZ /d `"Prompt`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\microphone`" /v `"Value`" /t REG_SZ /d `"Allow`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\microphone\Microsoft.Win32WebViewHost_cw5n1h2txyewy`" /v `"Value`" /t REG_SZ /d `"Prompt`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\phoneCall`" /v `"Value`" /t REG_SZ /d `"Deny`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\phoneCallHistory`" /v `"Value`" /t REG_SZ /d `"Deny`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\picturesLibrary`" /v `"Value`" /t REG_SZ /d `"Deny`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\radios`" /v `"Value`" /t REG_SZ /d `"Deny`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\userAccountInformation`" /v `"Value`" /t REG_SZ /d `"Deny`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\userAccountInformation\Microsoft.AccountsControl_cw5n1h2txyewy`" /v `"Value`" /t REG_SZ /d `"Prompt`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\userDataTasks`" /v `"Value`" /t REG_SZ /d `"Deny`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\userNotificationListener`" /v `"Value`" /t REG_SZ /d `"Deny`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\videosLibrary`" /v `"Value`" /t REG_SZ /d `"Deny`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\webcam`" /v `"Value`" /t REG_SZ /d `"Allow`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\webcam\Microsoft.Win32WebViewHost_cw5n1h2txyewy`" /v `"Value`" /t REG_SZ /d `"Allow`" /f >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: Stop Windows from Reinstalling Preinstalled apps [OnyxFine]
+# CAT: Privacy & Telemetry
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 6 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "reg add `"HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\ContentDeliveryManager`" /v `"PreInstalledAppsEnabled`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\ContentDeliveryManager`" /v `"SilentInstalledAppsEnabled`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\ContentDeliveryManager`" /v `"OemPreInstalledAppsEnabled`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\ContentDeliveryManager`" /v `"ContentDeliveryAllowed`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\ContentDeliveryManager`" /v `"SubscribedContentEnabled`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\ContentDeliveryManager`" /v `"PreInstalledAppsEverEnabled`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: Disable Suggestions at Start [OnyxFine]
+# CAT: Privacy & Telemetry
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 13 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "reg add `"HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\ContentDeliveryManager`" /v `"SystemPaneSuggestionsEnabled`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\ContentDeliveryManager`" /v `"SubscribedContent-338388Enabled`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\ContentDeliveryManager`" /v `"SubscribedContent-314559Enabled`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\ContentDeliveryManager`" /v `"SubscribedContent-280815Enabled`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\ContentDeliveryManager`" /v `"SubscribedContent-314563Enabled`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\ContentDeliveryManager`" /v `"SubscribedContent-338393Enabled`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\ContentDeliveryManager`" /v `"SubscribedContent-353694Enabled`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\ContentDeliveryManager`" /v `"SubscribedContent-353696Enabled`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\ContentDeliveryManager`" /v `"SubscribedContent-310093Enabled`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\ContentDeliveryManager`" /v `"SubscribedContent-202914Enabled`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\ContentDeliveryManager`" /v `"SubscribedContent-338387Enabled`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\ContentDeliveryManager`" /v `"SubscribedContent-338389Enabled`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\ContentDeliveryManager`" /v `"SubscribedContent-353698Enabled`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: Disable Startup Apps [OnyxFine]
+# CAT: Privacy & Telemetry
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 6 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "reg add `"HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run`" /v `"Discord`" /t REG_BINARY /d `"0300000066AF9C7C5A46D901`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run`" /v `"Synapse3`" /t REG_BINARY /d `"030000007DC437B0EA9FD901`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run`" /v `"Spotify`" /t REG_BINARY /d `"0300000070E93D7B5A46D901`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run`" /v `"EpicGamesLauncher`" /t REG_BINARY /d `"03000000F51C70A77A48D901`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run`" /v `"RiotClient`" /t REG_BINARY /d `"03000000A0EA598A88B2D901`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run`" /v `"Steam`" /t REG_BINARY /d `"03000000E7766B83316FD901`" /f >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: Disable Microsoft Setting Synchronization [OnyxFine]
+# CAT: Privacy & Telemetry
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 10 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "reg add `"HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\SettingSync\Groups\Accessibility`" /v `"Enabled`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\SettingSync\Groups\AppSync`" /v `"Enabled`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\SettingSync\Groups\BrowserSettings`" /v `"Enabled`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\SettingSync\Groups\Credentials`" /v `"Enabled`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\SettingSync\Groups\DesktopTheme`" /v `"Enabled`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\SettingSync\Groups\Language`" /v `"Enabled`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\SettingSync\Groups\PackageState`" /v `"Enabled`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\SettingSync\Groups\Personalization`" /v `"Enabled`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\SettingSync\Groups\StartLayout`" /v `"Enabled`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\SettingSync\Groups\Windows`" /v `"Enabled`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: Disable Windows Error Reporting [OnyxFine]
+# CAT: Privacy & Telemetry
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 5 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "reg add `"HKLM\SOFTWARE\Policies\Microsoft\Windows\Windows Error Reporting`" /v `"Disabled`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SOFTWARE\Policies\Microsoft\Windows\Windows Error Reporting`" /v `"DoReport`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SOFTWARE\Policies\Microsoft\Windows\Windows Error Reporting`" /v `"LoggingDisabled`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SOFTWARE\Policies\Microsoft\PCHealth\ErrorReporting`" /v `"DoReport`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SOFTWARE\Microsoft\Windows\Windows Error Reporting`" /v `"Disabled`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: Setting Service Priorities & Boost [OnyxFine]
+# CAT: Services Debloat
+# RISK: Risky
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 32 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\I/O System`" /v `"PassiveIntRealTimeWorkerPriority`" /t REG_DWORD /d `"18`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\KernelVelocity`" /v `"DisableFGBoostDecay`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\dwm.exe\PerfOptions`" /v `"CpuPriorityClass`" /t REG_DWORD /d `"4`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\dwm.exe\PerfOptions`" /v `"IoPriority`" /t REG_DWORD /d `"3`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\lsass.exe\PerfOptions`" /v `"CpuPriorityClass`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\lsass.exe\PerfOptions`" /v `"IoPriority`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\lsass.exe\PerfOptions`" /v `"PagePriority`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\ntoskrnl.exe\PerfOptions`" /v `"CpuPriorityClass`" /t REG_DWORD /d `"4`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\ntoskrnl.exe\PerfOptions`" /v `"IoPriority`" /t REG_DWORD /d `"3`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\SearchIndexer.exe\PerfOptions`" /v `"CpuPriorityClass`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\SearchIndexer.exe\PerfOptions`" /v `"IoPriority`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\svchost.exe\PerfOptions`" /v `"CpuPriorityClass`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\TrustedInstaller.exe\PerfOptions`" /v `"CpuPriorityClass`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\TrustedInstaller.exe\PerfOptions`" /v `"IoPriority`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\wuauclt.exe\PerfOptions`" /v `"CpuPriorityClass`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\wuauclt.exe\PerfOptions`" /v `"IoPriority`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\audiodg.exe\PerfOptions`" /v `"CpuPriorityClass`" /t REG_DWORD /d `"2`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SOFTWARE\WOW6432Node\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\audiodg.exe\PerfOptions`" /v `"CpuPriorityClass`" /t REG_DWORD /d `"2`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SOFTWARE\WOW6432Node\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\dwm.exe\PerfOptions`" /v `"CpuPriorityClass`" /t REG_DWORD /d `"4`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SOFTWARE\WOW6432Node\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\dwm.exe\PerfOptions`" /v `"IoPriority`" /t REG_DWORD /d `"3`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SOFTWARE\WOW6432Node\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\lsass.exe\PerfOptions`" /v `"CpuPriorityClass`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SOFTWARE\WOW6432Node\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\lsass.exe\PerfOptions`" /v `"IoPriority`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SOFTWARE\WOW6432Node\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\lsass.exe\PerfOptions`" /v `"PagePriority`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SOFTWARE\WOW6432Node\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\ntoskrnl.exe\PerfOptions`" /v `"CpuPriorityClass`" /t REG_DWORD /d `"4`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SOFTWARE\WOW6432Node\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\ntoskrnl.exe\PerfOptions`" /v `"IoPriority`" /t REG_DWORD /d `"3`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SOFTWARE\WOW6432Node\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\SearchIndexer.exe\PerfOptions`" /v `"CpuPriorityClass`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SOFTWARE\WOW6432Node\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\SearchIndexer.exe\PerfOptions`" /v `"IoPriority`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SOFTWARE\WOW6432Node\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\svchost.exe\PerfOptions`" /v `"CpuPriorityClass`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SOFTWARE\WOW6432Node\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\TrustedInstaller.exe\PerfOptions`" /v `"CpuPriorityClass`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SOFTWARE\WOW6432Node\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\TrustedInstaller.exe\PerfOptions`" /v `"IoPriority`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SOFTWARE\WOW6432Node\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\wuauclt.exe\PerfOptions`" /v `"CpuPriorityClass`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SOFTWARE\WOW6432Node\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\wuauclt.exe\PerfOptions`" /v `"IoPriority`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: Windows Defender [OnyxFine]
+# CAT: System [extreme]
+# RISK: Dangerous
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 32 registry/command operations from OnyxFine Performance Batch.
+# APPLY
+cmd /s /c "reg add `"HKLM\SOFTWARE\Policies\Microsoft\Windows Defender\Reporting`" /v `"DisableGenericReports`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SOFTWARE\Policies\Microsoft\Windows Defender\Spynet`" /v `"LocalSettingOverrideSpynetReporting`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SOFTWARE\Policies\Microsoft\Windows Defender\Spynet`" /v `"SpynetReporting`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SOFTWARE\Policies\Microsoft\Windows Defender\Spynet`" /v `"SubmitSamplesConsent`" /t REG_DWORD /d `"2`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SOFTWARE\Policies\Microsoft\Windows Defender\SmartScreen`" /v `"ConfigureAppInstallControlEnabled`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SOFTWARE\Policies\Microsoft\Windows Defender\Threats`" /v `"Threats_ThreatSeverityDefaultAction`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SOFTWARE\Policies\Microsoft\Windows Defender\Threats\ThreatSeverityDefaultAction`" /v `"1`" /t REG_SZ /d `"6`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SOFTWARE\Policies\Microsoft\Windows Defender\Threats\ThreatSeverityDefaultAction`" /v `"2`" /t REG_SZ /d `"6`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SOFTWARE\Policies\Microsoft\Windows Defender\Threats\ThreatSeverityDefaultAction`" /v `"4`" /t REG_SZ /d `"6`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SOFTWARE\Policies\Microsoft\Windows Defender\Threats\ThreatSeverityDefaultAction`" /v `"5`" /t REG_SZ /d `"6`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SOFTWARE\Policies\Microsoft\Windows Defender\UX Configuration`" /v `"Notification_Suppress`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Services\Sense`" /v `"Start`" /t REG_DWORD /d `"4`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Services\WdNisSvc`" /v `"Start`" /t REG_DWORD /d `"4`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Services\WinDefend`" /v `"Start`" /t REG_DWORD /d `"4`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Services\SecurityHealthService`" /v `"Start`" /t REG_DWORD /d `"4`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Services\wscsvc`" /v `"Start`" /t REG_DWORD /d `"4`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SOFTWARE\Policies\Microsoft\Windows Defender`" /v `"DisableAntiSpyware`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SOFTWARE\Policies\Microsoft\Windows Defender`" /v `"DisableRoutinelyTakingAction`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SOFTWARE\Policies\Microsoft\Windows Defender`" /v `"ServiceKeepAlive`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SOFTWARE\Policies\Microsoft\Windows Defender\Real-Time Protection`" /v `"DisableBehaviorMonitoring`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SOFTWARE\Policies\Microsoft\Windows Defender\Real-Time Protection`" /v `"DisableIOAVProtection`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SOFTWARE\Policies\Microsoft\Windows Defender\Real-Time Protection`" /v `"DisableOnAccessProtection`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SOFTWARE\Policies\Microsoft\Windows Defender\Real-Time Protection`" /v `"DisableRealtimeMonitoring`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SOFTWARE\Policies\Microsoft\Windows Defender\Reporting`" /v `"DisableEnhancedNotifications`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SOFTWARE\Policies\Microsoft\Windows Defender Security Center\Notifications`" /v `"DisableNotifications`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKCU\SOFTWARE\Policies\Microsoft\Windows\CurrentVersion\PushNotifications`" /v `"NoToastApplicationNotification`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKCU\SOFTWARE\Policies\Microsoft\Windows\CurrentVersion\PushNotifications`" /v `"NoToastApplicationNotificationOnLockScreen`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\MsMpEng.exe\PerfOptions`" /v `"CpuPriorityClass`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\MsMpEngCP.exe\PerfOptions`" /v `"CpuPriorityClass`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SOFTWARE\Policies\Microsoft\MRT`" /v `"DontReportInfectionInformation`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SOFTWARE\Policies\Microsoft\Windows\System`" /v `"EnableSmartScreen`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SOFTWARE\Policies\Microsoft\MicrosoftEdge\PhishingFilter`" /v `"EnabledV9`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+# REVERT
+cmd /s /c "reg delete "HKLM\SOFTWARE\Policies\Microsoft\Windows Defender\Reporting" /v "DisableGenericReports" /f"
+cmd /s /c "reg delete "HKLM\SOFTWARE\Policies\Microsoft\Windows Defender\Spynet" /v "LocalSettingOverrideSpynetReporting" /f"
+cmd /s /c "reg delete "HKLM\SOFTWARE\Policies\Microsoft\Windows Defender\Spynet" /v "SpynetReporting" /f"
+cmd /s /c "reg delete "HKLM\SOFTWARE\Policies\Microsoft\Windows Defender\Spynet" /v "SubmitSamplesConsent" /f"
+cmd /s /c "reg delete "HKLM\SOFTWARE\Policies\Microsoft\Windows Defender\SmartScreen" /v "ConfigureAppInstallControlEnabled" /f"
+cmd /s /c "reg delete "HKLM\SOFTWARE\Policies\Microsoft\Windows Defender\Threats" /v "Threats_ThreatSeverityDefaultAction" /f"
+cmd /s /c "reg delete "HKLM\SOFTWARE\Policies\Microsoft\Windows Defender\Threats\ThreatSeverityDefaultAction" /v "1" /f"
+cmd /s /c "reg delete "HKLM\SOFTWARE\Policies\Microsoft\Windows Defender\Threats\ThreatSeverityDefaultAction" /v "2" /f"
+cmd /s /c "reg delete "HKLM\SOFTWARE\Policies\Microsoft\Windows Defender\Threats\ThreatSeverityDefaultAction" /v "4" /f"
+cmd /s /c "reg delete "HKLM\SOFTWARE\Policies\Microsoft\Windows Defender\Threats\ThreatSeverityDefaultAction" /v "5" /f"
+cmd /s /c "reg delete "HKLM\SOFTWARE\Policies\Microsoft\Windows Defender\UX Configuration" /v "Notification_Suppress" /f"
+cmd /s /c "reg add "HKLM\SYSTEM\CurrentControlSet\Services\Sense" /v "Start" /t REG_DWORD /d "3" /f"
+cmd /s /c "reg add "HKLM\SYSTEM\CurrentControlSet\Services\WdNisSvc" /v "Start" /t REG_DWORD /d "3" /f"
+cmd /s /c "reg add "HKLM\SYSTEM\CurrentControlSet\Services\WinDefend" /v "Start" /t REG_DWORD /d "2" /f"
+cmd /s /c "reg add "HKLM\SYSTEM\CurrentControlSet\Services\SecurityHealthService" /v "Start" /t REG_DWORD /d "3" /f"
+cmd /s /c "reg add "HKLM\SYSTEM\CurrentControlSet\Services\wscsvc" /v "Start" /t REG_DWORD /d "2" /f"
+cmd /s /c "reg delete "HKLM\SOFTWARE\Policies\Microsoft\Windows Defender" /v "DisableAntiSpyware" /f"
+cmd /s /c "reg delete "HKLM\SOFTWARE\Policies\Microsoft\Windows Defender" /v "DisableRoutinelyTakingAction" /f"
+cmd /s /c "reg delete "HKLM\SOFTWARE\Policies\Microsoft\Windows Defender" /v "ServiceKeepAlive" /f"
+cmd /s /c "reg delete "HKLM\SOFTWARE\Policies\Microsoft\Windows Defender\Real-Time Protection" /v "DisableBehaviorMonitoring" /f"
+cmd /s /c "reg delete "HKLM\SOFTWARE\Policies\Microsoft\Windows Defender\Real-Time Protection" /v "DisableIOAVProtection" /f"
+cmd /s /c "reg delete "HKLM\SOFTWARE\Policies\Microsoft\Windows Defender\Real-Time Protection" /v "DisableOnAccessProtection" /f"
+cmd /s /c "reg delete "HKLM\SOFTWARE\Policies\Microsoft\Windows Defender\Real-Time Protection" /v "DisableRealtimeMonitoring" /f"
+cmd /s /c "reg delete "HKLM\SOFTWARE\Policies\Microsoft\Windows Defender\Reporting" /v "DisableEnhancedNotifications" /f"
+cmd /s /c "reg delete "HKLM\SOFTWARE\Policies\Microsoft\Windows Defender Security Center\Notifications" /v "DisableNotifications" /f"
+cmd /s /c "reg delete "HKCU\SOFTWARE\Policies\Microsoft\Windows\CurrentVersion\PushNotifications" /v "NoToastApplicationNotification" /f"
+cmd /s /c "reg delete "HKCU\SOFTWARE\Policies\Microsoft\Windows\CurrentVersion\PushNotifications" /v "NoToastApplicationNotificationOnLockScreen" /f"
+cmd /s /c "reg delete "HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\MsMpEng.exe\PerfOptions" /v "CpuPriorityClass" /f"
+cmd /s /c "reg delete "HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\MsMpEngCP.exe\PerfOptions" /v "CpuPriorityClass" /f"
+cmd /s /c "reg delete "HKLM\SOFTWARE\Policies\Microsoft\MRT" /v "DontReportInfectionInformation" /f"
+cmd /s /c "reg delete "HKLM\SOFTWARE\Policies\Microsoft\Windows\System" /v "EnableSmartScreen" /f"
+cmd /s /c "reg delete "HKLM\SOFTWARE\Policies\Microsoft\MicrosoftEdge\PhishingFilter" /v "EnabledV9" /f"
+### END
+### TWEAK
+# NAME: Enable FSO [OnyxFine]
+# CAT: GPU Tweaks [extreme]
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 5 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "reg add `"HKCU\SYSTEM\GameConfigStore`" /v `"GameDVR_DSEBehavior`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKCU\SYSTEM\GameConfigStore`" /v `"GameDVR_FSEBehaviorMode`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKCU\SYSTEM\GameConfigStore`" /v `"GameDVR_EFSEFeatureFlags`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKCU\SYSTEM\GameConfigStore`" /v `"GameDVR_DXGIHonorFSEWindowsCompatible`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKCU\SYSTEM\GameConfigStore`" /v `"GameDVR_HonorUserFSEBehaviorMode`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: Enable Windowed Game Optimizations [OnyxFine]
+# CAT: GPU Tweaks [extreme]
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 1 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "reg add `"HKCU\SOFTWARE\Microsoft\DirectX\UserGpuPreferences`" /v `"DirectXUserGlobalSettings`" /t REG_SZ /d `"VRROptimizeEnable=0;SwapEffectUpgradeEnable=1;`" /f >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: Latency Tolerance (melodytheneko) [OnyxFine]
+# CAT: Kernel & Memory [extreme]
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 35 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Services\DXGKrnl`" /v `"MonitorLatencyTolerance`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Services\DXGKrnl`" /v `"MonitorRefreshLatencyTolerance`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\Power`" /v `"ExitLatency`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\Power`" /v `"ExitLatencyCheckEnabled`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\Power`" /v `"Latency`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\Power`" /v `"LatencyToleranceDefault`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\Power`" /v `"LatencyToleranceFSVP`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\Power`" /v `"LatencyTolerancePerfOverride`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\Power`" /v `"LatencyToleranceScreenOffIR`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\Power`" /v `"LatencyToleranceVSyncEnabled`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\Power`" /v `"RtlCapabilityCheckLatency`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\GraphicsDrivers\Power`" /v `"DefaultD3TransitionLatencyActivelyUsed`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\GraphicsDrivers\Power`" /v `"DefaultD3TransitionLatencyIdleLongTime`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\GraphicsDrivers\Power`" /v `"DefaultD3TransitionLatencyIdleMonitorOff`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\GraphicsDrivers\Power`" /v `"DefaultD3TransitionLatencyIdleNoContext`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\GraphicsDrivers\Power`" /v `"DefaultD3TransitionLatencyIdleShortTime`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\GraphicsDrivers\Power`" /v `"DefaultD3TransitionLatencyIdleVeryLongTime`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\GraphicsDrivers\Power`" /v `"DefaultLatencyToleranceIdle0`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\GraphicsDrivers\Power`" /v `"DefaultLatencyToleranceIdle0MonitorOff`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\GraphicsDrivers\Power`" /v `"DefaultLatencyToleranceIdle1`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\GraphicsDrivers\Power`" /v `"DefaultLatencyToleranceIdle1MonitorOff`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\GraphicsDrivers\Power`" /v `"DefaultLatencyToleranceMemory`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\GraphicsDrivers\Power`" /v `"DefaultLatencyToleranceNoContext`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\GraphicsDrivers\Power`" /v `"DefaultLatencyToleranceNoContextMonitorOff`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\GraphicsDrivers\Power`" /v `"DefaultLatencyToleranceOther`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\GraphicsDrivers\Power`" /v `"DefaultLatencyToleranceTimerPeriod`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\GraphicsDrivers\Power`" /v `"DefaultMemoryRefreshLatencyToleranceActivelyUsed`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\GraphicsDrivers\Power`" /v `"DefaultMemoryRefreshLatencyToleranceMonitorOff`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\GraphicsDrivers\Power`" /v `"DefaultMemoryRefreshLatencyToleranceNoContext`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\GraphicsDrivers\Power`" /v `"Latency`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\GraphicsDrivers\Power`" /v `"MaxIAverageGraphicsLatencyInOneBucket`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\GraphicsDrivers\Power`" /v `"MiracastPerfTrackGraphicsLatency`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\GraphicsDrivers\Power`" /v `"MonitorLatencyTolerance`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\GraphicsDrivers\Power`" /v `"MonitorRefreshLatencyTolerance`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\GraphicsDrivers\Power`" /v `"TransitionLatency`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: Resource Policy Values [OnyxFine]
+# CAT: Kernel & Memory [extreme]
+# RISK: Risky
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 43 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "reg add `"HKLM\SYSTEM\ResourcePolicyStore\ResourceSets\Policies\CPU\HardCap0`" /v `"CapPercentage`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\ResourcePolicyStore\ResourceSets\Policies\CPU\HardCap0`" /v `"SchedulingType`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\ResourcePolicyStore\ResourceSets\Policies\CPU\Paused`" /v `"CapPercentage`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\ResourcePolicyStore\ResourceSets\Policies\CPU\Paused`" /v `"SchedulingType`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\ResourcePolicyStore\ResourceSets\Policies\CPU\SoftCapFull`" /v `"CapPercentage`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\ResourcePolicyStore\ResourceSets\Policies\CPU\SoftCapFull`" /v `"SchedulingType`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\ResourcePolicyStore\ResourceSets\Policies\CPU\SoftCapLow`" /v `"CapPercentage`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\ResourcePolicyStore\ResourceSets\Policies\CPU\SoftCapLow`" /v `"SchedulingType`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\ResourcePolicyStore\ResourceSets\Policies\Flags\BackgroundDefault`" /v `"IsLowPriority`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\ResourcePolicyStore\ResourceSets\Policies\Flags\Frozen`" /v `"IsLowPriority`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\ResourcePolicyStore\ResourceSets\Policies\Flags\FrozenDNCS`" /v `"IsLowPriority`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\ResourcePolicyStore\ResourceSets\Policies\Flags\FrozenDNK`" /v `"IsLowPriority`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\ResourcePolicyStore\ResourceSets\Policies\Flags\FrozenPPLE`" /v `"IsLowPriority`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\ResourcePolicyStore\ResourceSets\Policies\Flags\Paused`" /v `"IsLowPriority`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\ResourcePolicyStore\ResourceSets\Policies\Flags\PausedDNK`" /v `"IsLowPriority`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\ResourcePolicyStore\ResourceSets\Policies\Flags\Pausing`" /v `"IsLowPriority`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\ResourcePolicyStore\ResourceSets\Policies\Flags\PrelaunchForeground`" /v `"IsLowPriority`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\ResourcePolicyStore\ResourceSets\Policies\Flags\ThrottleGPUInterference`" /v `"IsLowPriority`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\ResourcePolicyStore\ResourceSets\Policies\Importance\Critical`" /v `"BasePriority`" /t REG_DWORD /d `"82`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\ResourcePolicyStore\ResourceSets\Policies\Importance\Critical`" /v `"OverTargetPriority`" /t REG_DWORD /d `"50`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\ResourcePolicyStore\ResourceSets\Policies\Importance\CriticalNoUi`" /v `"BasePriority`" /t REG_DWORD /d `"82`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\ResourcePolicyStore\ResourceSets\Policies\Importance\CriticalNoUi`" /v `"OverTargetPriority`" /t REG_DWORD /d `"50`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\ResourcePolicyStore\ResourceSets\Policies\Importance\EmptyHostPPLE`" /v `"BasePriority`" /t REG_DWORD /d `"82`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\ResourcePolicyStore\ResourceSets\Policies\Importance\EmptyHostPPLE`" /v `"OverTargetPriority`" /t REG_DWORD /d `"50`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\ResourcePolicyStore\ResourceSets\Policies\Importance\High`" /v `"BasePriority`" /t REG_DWORD /d `"82`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\ResourcePolicyStore\ResourceSets\Policies\Importance\High`" /v `"OverTargetPriority`" /t REG_DWORD /d `"50`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\ResourcePolicyStore\ResourceSets\Policies\Importance\Low`" /v `"BasePriority`" /t REG_DWORD /d `"82`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\ResourcePolicyStore\ResourceSets\Policies\Importance\Low`" /v `"OverTargetPriority`" /t REG_DWORD /d `"50`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\ResourcePolicyStore\ResourceSets\Policies\Importance\Lowest`" /v `"BasePriority`" /t REG_DWORD /d `"82`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\ResourcePolicyStore\ResourceSets\Policies\Importance\Lowest`" /v `"OverTargetPriority`" /t REG_DWORD /d `"50`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\ResourcePolicyStore\ResourceSets\Policies\Importance\Medium`" /v `"BasePriority`" /t REG_DWORD /d `"82`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\ResourcePolicyStore\ResourceSets\Policies\Importance\Medium`" /v `"OverTargetPriority`" /t REG_DWORD /d `"50`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\ResourcePolicyStore\ResourceSets\Policies\Importance\MediumHigh`" /v `"BasePriority`" /t REG_DWORD /d `"82`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\ResourcePolicyStore\ResourceSets\Policies\Importance\MediumHigh`" /v `"OverTargetPriority`" /t REG_DWORD /d `"50`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\ResourcePolicyStore\ResourceSets\Policies\Importance\StartHost`" /v `"BasePriority`" /t REG_DWORD /d `"82`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\ResourcePolicyStore\ResourceSets\Policies\Importance\StartHost`" /v `"OverTargetPriority`" /t REG_DWORD /d `"50`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\ResourcePolicyStore\ResourceSets\Policies\Importance\VeryHigh`" /v `"BasePriority`" /t REG_DWORD /d `"82`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\ResourcePolicyStore\ResourceSets\Policies\Importance\VeryHigh`" /v `"OverTargetPriority`" /t REG_DWORD /d `"50`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\ResourcePolicyStore\ResourceSets\Policies\Importance\VeryLow`" /v `"BasePriority`" /t REG_DWORD /d `"82`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\ResourcePolicyStore\ResourceSets\Policies\Importance\VeryLow`" /v `"OverTargetPriority`" /t REG_DWORD /d `"50`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\ResourcePolicyStore\ResourceSets\Policies\IO\NoCap`" /v `"IOBandwidth`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\ResourcePolicyStore\ResourceSets\Policies\Memory\NoCap`" /v `"CommitLimit`" /t REG_DWORD /d `"4294967295`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\ResourcePolicyStore\ResourceSets\Policies\Memory\NoCap`" /v `"CommitTarget`" /t REG_DWORD /d `"4294967295`" /f >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: Disable P-States [OnyxFine]
+# CAT: GPU Tweaks [extreme]
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 1 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\Class\%%i`" /v `"DisableDynamicPstate`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: Enable MSI Mode for GPU [OnyxFine]
+# CAT: GPU Tweaks [extreme]
+# RISK: Risky
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 2 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Enum\%%g\Device Parameters\Interrupt Management\MessageSignaledInterruptProperties`" /v `"MSISupported`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Enum\%%g\Device Parameters\Interrupt Management\Affinity Policy`" /v `"DevicePriority`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: NVIDIA Latency Tolerance [OnyxFine]
+# CAT: GPU Tweaks [extreme]
+# RISK: Risky
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 19 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}\0000`" /v `"D3PCLatency`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}\0000`" /v `"F1TransitionLatency`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}\0000`" /v `"LOWLATENCY`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}\0000`" /v `"Node3DLowLatency`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}\0000`" /v `"PciLatencyTimerControl`" /t REG_DWORD /d `"20`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}\0000`" /v `"RMDeepL1EntryLatencyUsec`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}\0000`" /v `"RmGspcMaxFtuS`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}\0000`" /v `"RmGspcMinFtuS`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}\0000`" /v `"RmGspcPerioduS`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}\0000`" /v `"RMLpwrEiIdleThresholdUs`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}\0000`" /v `"RMLpwrGrIdleThresholdUs`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}\0000`" /v `"RMLpwrGrRgIdleThresholdUs`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}\0000`" /v `"RMLpwrMsIdleThresholdUs`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}\0000`" /v `"VRDirectFlipDPCDelayUs`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}\0000`" /v `"VRDirectFlipTimingMarginUs`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}\0000`" /v `"VRDirectJITFlipMsHybridFlipDelayUs`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}\0000`" /v `"vrrCursorMarginUs`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}\0000`" /v `"vrrDeflickerMarginUs`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}\0000`" /v `"vrrDeflickerMaxUs`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: Force Contigous Memory Allocation [OnyxFine]
+# CAT: System [extreme]
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 1 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}\0000`" /v `"PreferSystemMemoryContiguous`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: Disable HDCP [OnyxFine]
+# CAT: GPU Tweaks [extreme]
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 1 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}\0000`" /v `"RMHdcpKeyGlobZero`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: Disable TCC [OnyxFine]
+# CAT: GPU Tweaks [extreme]
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 1 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}\0000`" /v `"TCCSupported`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: Disable NVIDIA Telemetry [OnyxFine]
+# CAT: GPU Tweaks [extreme]
+# RISK: Risky
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 11 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "reg add `"HKLM\SOFTWARE\NVIDIA Corporation\NvControlPanel2\Client`" /v `"OptInOrOutPreference`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SOFTWARE\NVIDIA Corporation\Global\FTS`" /v `"EnableRID66610`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SOFTWARE\NVIDIA Corporation\Global\FTS`" /v `"EnableRID64640`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SOFTWARE\NVIDIA Corporation\Global\FTS`" /v `"EnableRID44231`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "schtasks /change /disable /tn `"NvTmRep_CrashReport1_{B2FE1952-0186-46C3-BAEC-A80AA35AC5B8}`" >> APB_Log.txt"
+cmd /s /c "schtasks /change /disable /tn `"NvTmRep_CrashReport2_{B2FE1952-0186-46C3-BAEC-A80AA35AC5B8}`" >> APB_Log.txt"
+cmd /s /c "schtasks /change /disable /tn `"NvTmRep_CrashReport3_{B2FE1952-0186-46C3-BAEC-A80AA35AC5B8}`" >> APB_Log.txt"
+cmd /s /c "schtasks /change /disable /tn `"NvTmRep_CrashReport4_{B2FE1952-0186-46C3-BAEC-A80AA35AC5B8}`" >> APB_Log.txt"
+cmd /s /c "schtasks /change /disable /tn `"NvDriverUpdateCheckDaily_{B2FE1952-0186-46C3-BAEC-A80AA35AC5B8}`" >> APB_Log.txt"
+cmd /s /c "schtasks /change /disable /tn `"NVIDIA GeForce Experience SelfUpdate_{B2FE1952-0186-46C3-BAEC-A80AA35AC5B8}`" >> APB_Log.txt"
+cmd /s /c "schtasks /change /disable /tn `"NvTmMon_{B2FE1952-0186-46C3-BAEC-A80AA35AC5B8}`" >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: Disable NVIDIA Display Power Saving [OnyxFine]
+# CAT: GPU Tweaks [extreme]
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 1 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Services\nvlddmkm\Global\NVTweak`" /v `"DisplayPowerSaving`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: Disable Write Combining [OnyxFine]
+# CAT: System [extreme]
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 1 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Services\nvlddmkm`" /v `"DisableWriteCombining`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: Enable DPC'S for each Core [OnyxFine]
+# CAT: System [extreme]
+# RISK: Risky
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 5 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Services\nvlddmkm`" /v `"RmGpsPsEnablePerCpuCoreDpc`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Services\nvlddmkm\NVAPI`" /v `"RmGpsPsEnablePerCpuCoreDpc`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Services\nvlddmkm\Global\NVTweak`" /v `"RmGpsPsEnablePerCpuCoreDpc`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\GraphicsDrivers`" /v `"RmGpsPsEnablePerCpuCoreDpc`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\GraphicsDrivers\Power`" /v `"RmGpsPsEnablePerCpuCoreDpc`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: Video Redraw Acceleration [OnyxFine]
+# CAT: GPU Tweaks [extreme]
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 1 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}\0000`" /v `"Acceleration.Level`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: Disable NVIDIA 3D Vision Shortcuts [OnyxFine]
+# CAT: GPU Tweaks [extreme]
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 2 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}\0000`" /v `"DesktopStereoShortcuts`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}\0000`" /v `"FeatureControl`" /t REG_DWORD /d `"4`" /f >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: Disable Filter [OnyxFine]
+# CAT: GPU Tweaks [extreme]
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 1 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}\0000`" /v `"NVDeviceSupportKFilter`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: Increased Dedicated Video Memory [OnyxFine]
+# CAT: GPU Tweaks [extreme]
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 1 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}\0000`" /v `"RmCacheLoc`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: Set NVIDIA Driver Package Install Directory [OnyxFine]
+# CAT: GPU Tweaks [extreme]
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 1 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}\0000`" /v `"RmDisableInst2Sys`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: ReAllocate DMA Buffers [OnyxFine]
+# CAT: GPU Tweaks [extreme]
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 1 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}\0000`" /v `"RmFbsrPagedDMA`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: Change PCounter Permissions [OnyxFine]
+# CAT: GPU Tweaks [extreme]
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 1 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}\0000`" /v `"RmProfilingAdminOnly`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: Disable DX Event Tracking [OnyxFine]
+# CAT: GPU Tweaks [extreme]
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 1 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}\0000`" /v `"TrackResetEngine`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: Disable Verifications in Block Transfer Operations [OnyxFine]
+# CAT: GPU Tweaks [extreme]
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 1 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}\0000`" /v `"ValidateBlitSubRects`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: Disable NVIDIA WDDM TDR [OnyxFine]
+# CAT: GPU Tweaks [extreme]
+# RISK: Risky
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 7 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\GraphicsDrivers`" /v `"TdrLevel`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\GraphicsDrivers`" /v `"TdrDelay`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\GraphicsDrivers`" /v `"TdrDdiDelay`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\GraphicsDrivers`" /v `"TdrDebugMode`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\GraphicsDrivers`" /v `"TdrLimitCount`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\GraphicsDrivers`" /v `"TdrLimitTime`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\GraphicsDrivers`" /v `"TdrTestMode`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: Enable MSI Mode for GPU [OnyxFine]
+# CAT: GPU Tweaks [extreme]
+# RISK: Risky
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 2 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Enum\%%g\Device Parameters\Interrupt Management\MessageSignaledInterruptProperties`" /v `"MSISupported`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Enum\%%g\Device Parameters\Interrupt Management\Affinity Policy`" /v `"DevicePriority`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: Disable Override Referesh Rate [OnyxFine]
+# CAT: GPU Tweaks [extreme]
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 1 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}\0000`" /v `"3D_Refresh_Rate_Override_DEF`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: Disable SnapShot [OnyxFine]
+# CAT: GPU Tweaks [extreme]
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 1 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}\0000`" /v `"AllowSnapshot`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: Disable Anti Aliasing [OnyxFine]
+# CAT: GPU Tweaks [extreme]
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 3 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}\0000`" /v `"AAF_NA`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}\0000`" /v `"AntiAlias_NA`" /t REG_SZ /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}\0000`" /v `"ASTT_NA`" /t REG_SZ /d `"0`" /f >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: Disable AllowSubscription [OnyxFine]
+# CAT: GPU Tweaks [extreme]
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 1 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}\0000`" /v `"AllowSubscription`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: Disable Anisotropic Filtering [OnyxFine]
+# CAT: GPU Tweaks [extreme]
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 1 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}\0000`" /v `"AreaAniso_NA`" /t REG_SZ /d `"0`" /f >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: Disable AllowRSOverlay [OnyxFine]
+# CAT: GPU Tweaks [extreme]
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 1 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}\0000`" /v `"AllowRSOverlay`" /t REG_SZ /d `"false`" /f >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: Enable Adaptive DeInterlacing [OnyxFine]
+# CAT: GPU Tweaks [extreme]
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 1 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}\0000`" /v `"Adaptive De-interlacing`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: Disable AllowSkins [OnyxFine]
+# CAT: GPU Tweaks [extreme]
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 1 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}\0000`" /v `"AllowSkins`" /t REG_SZ /d `"false`" /f >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: Disable AutoColorDepthReduction_NA [OnyxFine]
+# CAT: GPU Tweaks [extreme]
+# RISK: Dangerous
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 1 registry/command operations from OnyxFine Performance Batch.
+# APPLY
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}\0000`" /v `"AutoColorDepthReduction_NA`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+# REVERT
+cmd /s /c "reg delete "HKLM\SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}\0000" /v "AutoColorDepthReduction_NA" /f"
+### END
+### TWEAK
+# NAME: Disable Power Gating [OnyxFine]
+# CAT: GPU Tweaks [extreme]
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 5 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}\0000`" /v `"DisableSAMUPowerGating`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}\0000`" /v `"DisableUVDPowerGatingDynamic`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}\0000`" /v `"DisableVCEPowerGating`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}\0000`" /v `"DisablePowerGating`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}\0000`" /v `"DisableDrmdmaPowerGating`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: Disable Clock Gating [OnyxFine]
+# CAT: GPU Tweaks [extreme]
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 2 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}\0000`" /v `"EnableVceSwClockGating`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}\0000`" /v `"EnableUvdClockGating`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: Disable ASPM [OnyxFine]
+# CAT: System [extreme]
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 2 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}\0000`" /v `"EnableAspmL0s`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}\0000`" /v `"EnableAspmL1`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: Disable ULPS [OnyxFine]
+# CAT: GPU Tweaks [extreme]
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 2 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}\0000`" /v `"EnableUlps`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}\0000`" /v `"EnableUlps_NA`" /t REG_SZ /d `"0`" /f >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: Enable De-Lag [OnyxFine]
+# CAT: GPU Tweaks [extreme]
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 1 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}\0000`" /v `"KMD_DeLagEnabled`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: Disable FRT [OnyxFine]
+# CAT: GPU Tweaks [extreme]
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 1 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}\0000`" /v `"KMD_FRTEnabled`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: Disable DMA [OnyxFine]
+# CAT: GPU Tweaks [extreme]
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 1 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}\0000`" /v `"DisableDMACopy`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: Enable BlockWrite [OnyxFine]
+# CAT: GPU Tweaks [extreme]
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 1 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}\0000`" /v `"DisableBlockWrite`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: Disable StutterMode [OnyxFine]
+# CAT: GPU Tweaks [extreme]
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 1 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}\0000`" /v `"StutterMode`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: Disable GPU Mem Clock Sleep State [OnyxFine]
+# CAT: GPU Tweaks [extreme]
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 1 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}\0000`" /v `"PP_SclkDeepSleepDisable`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: Disable Thermal Throttling [OnyxFine]
+# CAT: GPU Tweaks [extreme]
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 1 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}\0000`" /v `"PP_ThermalAutoThrottlingEnable`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: Setting Main3D [OnyxFine]
+# CAT: GPU Tweaks [extreme]
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 2 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}\0000\UMD`" /v `"Main3D_DEF`" /t REG_SZ /d `"1`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}\0000\UMD`" /v `"Main3D`" /t REG_BINARY /d `"3100`" /f >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: Setting FlipQueueSize [OnyxFine]
+# CAT: GPU Tweaks [extreme]
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 1 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}\0000\UMD`" /v `"FlipQueueSize`" /t REG_BINARY /d `"3100`" /f >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: Setting Shader Cache [OnyxFine]
+# CAT: GPU Tweaks [extreme]
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 1 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}\0000\UMD`" /v `"ShaderCache`" /t REG_BINARY /d `"3200`" /f >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: Configuring TFQ [OnyxFine]
+# CAT: GPU Tweaks [extreme]
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 1 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}\0000\UMD`" /v `"TFQ`" /t REG_BINARY /d `"3200`" /f >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: Disable HDCP [OnyxFine]
+# CAT: GPU Tweaks [extreme]
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 1 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}\0000\\DAL2_DATA__2_0\DisplayPath_4\EDID_D109_78E9\Option`" /v `"ProtectionControl`" /t REG_BINARY /d `"0100000001000000`" /f >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: Disable GPU Power Down [OnyxFine]
+# CAT: GPU Tweaks [extreme]
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 1 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}\0000`" /v `"PP_GPUPowerDownEnabled`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: Disable AMD Logging [OnyxFine]
+# CAT: System [extreme]
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 1 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Services\amdlog`" /v `"Start`" /t REG_DWORD /d `"4`" /f >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: Dedicated Segment Size [OnyxFine]
+# CAT: System [extreme]
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 1 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "reg add `"HKLM\SOFTWARE\Intel\GMM`" /v `"DedicatedSegmentSize`" /t REG_DWORD /d `"512`" /f >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: Disable Sticky Keys [OnyxFine]
+# CAT: Input & Peripherals
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 1 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "reg add `"HKCU\Control Panel\Accessibility\StickyKeys`" /v `"Flags`" /t REG_SZ /d `"506`" /f >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: Disable Filter Keys [OnyxFine]
+# CAT: Input & Peripherals
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 1 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "reg add `"HKCU\Control Panel\Accessibility\Keyboard Response`" /v `"Flags`" /t REG_SZ /d `"122`" /f >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: Disable Toggle Keys [OnyxFine]
+# CAT: Input & Peripherals
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 1 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "reg add `"HKCU\Control Panel\Accessibility\ToggleKeys`" /v `"Flags`" /t REG_SZ /d `"58`" /f >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: MSI Mode for USB Controller [OnyxFine]
+# CAT: GPU Tweaks [extreme]
+# RISK: Risky
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 2 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Enum\%%i\Device Parameters\Interrupt Management\MessageSignaledInterruptProperties`" /v `"MSISupported`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Enum\%%i\Device Parameters\Interrupt Management\Affinity Policy`" /v `"DevicePriority`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: Disable USB PowerSavings [OnyxFine]
+# CAT: System [extreme]
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 7 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Enum\%%i\Device Parameters`" /v `"AllowIdleIrpInD3`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Enum\%%i\Device Parameters`" /v `"D3ColdSupported`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Enum\%%i\Device Parameters`" /v `"DeviceSelectiveSuspended`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Enum\%%i\Device Parameters`" /v `"EnableSelectiveSuspend`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Enum\%%i\Device Parameters`" /v `"EnhancedPowerManagementEnabled`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Enum\%%i\Device Parameters`" /v `"SelectiveSuspendEnabled`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Enum\%%i\Device Parameters`" /v `"SelectiveSuspendOn`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: Disable Selective Suspend [OnyxFine]
+# CAT: Input & Peripherals
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 1 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Services\USB`" /v `"DisableSelectiveSuspend`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: Disable Mouse Acceleration [OnyxFine]
+# CAT: Input & Peripherals
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 3 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "reg add `"HKCU\Control Panel\Mouse`" /v `"MouseSpeed`" /t REG_SZ /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKCU\Control Panel\Mouse`" /v `"MouseThreshold1`" /t REG_SZ /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKCU\Control Panel\Mouse`" /v `"MouseThreshold2`" /t REG_SZ /d `"0`" /f >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: Enable 1:1 Pixel Mouse Movements [OnyxFine]
+# CAT: Input & Peripherals
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 1 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "reg add `"HKCU\Control Panel\Mouse`" /v `"MouseSensitivity`" /t REG_SZ /d `"10`" /f >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: Reduce Keyboard Repeat Delay [OnyxFine]
+# CAT: Input & Peripherals
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 1 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "reg add `"HKCU\Control Panel\Keyboard`" /v `"KeyboardDelay`" /t REG_SZ /d `"0`" /f >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: Reduce Keyboard Repeat Rate [OnyxFine]
+# CAT: Input & Peripherals
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 1 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "reg add `"HKCU\Control Panel\Keyboard`" /v `"KeyboardSpeed`" /t REG_SZ /d `"31`" /f >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: Mouse Data Queue Size [OnyxFine]
+# CAT: Input & Peripherals
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 1 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Services\mouclass\Parameters`" /v `"MouseDataQueueSize`" /t REG_DWORD /d `"16`" /f >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: Keyboard Data Queue Size [OnyxFine]
+# CAT: Input & Peripherals
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 1 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Services\kbdclass\Parameters`" /v `"KeyboardDataQueueSize`" /t REG_DWORD /d `"16`" /f >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: DebugPollInterval (BeersE#9366) [OnyxFine]
+# CAT: System [extreme]
+# RISK: Risky
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 1 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\kernel`" /v `"DebugPollInterval`" /t REG_DWORD /d `"1000`" /f >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: Setting CSRSS to Realtime [OnyxFine]
+# CAT: Kernel & Memory [extreme]
+# RISK: Risky
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 2 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "reg add `"HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\csrss.exe\PerfOptions`" /v `"CpuPriorityClass`" /t REG_DWORD /d `"4`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\csrss.exe\PerfOptions`" /v `"IoPriority`" /t REG_DWORD /d `"3`" /f >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: Disable Mouse Smoothing [OnyxFine]
+# CAT: Input & Peripherals
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 2 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "reg add `"HKCU\Control Panel\Mouse`" /v `"SmoothMouseXCurve`" /t REG_BINARY /d `"00000000000000000000000000000000000000000000000000000000000000000000000000000000`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKCU\Control Panel\Mouse`" /v `"SmoothMouseYCurve`" /t REG_BINARY /d `"00000000000000000000000000000000000000000000000000000000000000000000000000000000`" /f >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: Disable Telemetry Through Task Scheduler [OnyxFine]
+# CAT: Privacy & Telemetry
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 66 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "schtasks /end /tn `"\Microsoft\Windows\Customer Experience Improvement Program\Consolidator`" >> APB_Log.txt"
+cmd /s /c "schtasks /change /tn `"\Microsoft\Windows\Customer Experience Improvement Program\Consolidator`" /disable >> APB_Log.txt"
+cmd /s /c "schtasks /end /tn `"\Microsoft\Windows\Customer Experience Improvement Program\BthSQM`" >> APB_Log.txt"
+cmd /s /c "schtasks /change /tn `"\Microsoft\Windows\Customer Experience Improvement Program\BthSQM`" /disable >> APB_Log.txt"
+cmd /s /c "schtasks /end /tn `"\Microsoft\Windows\Customer Experience Improvement Program\KernelCeipTask`" >> APB_Log.txt"
+cmd /s /c "schtasks /change /tn `"\Microsoft\Windows\Customer Experience Improvement Program\KernelCeipTask`" /disable >> APB_Log.txt"
+cmd /s /c "schtasks /end /tn `"\Microsoft\Windows\Customer Experience Improvement Program\UsbCeip`" >> APB_Log.txt"
+cmd /s /c "schtasks /change /tn `"\Microsoft\Windows\Customer Experience Improvement Program\UsbCeip`" /disable >> APB_Log.txt"
+cmd /s /c "schtasks /end /tn `"\Microsoft\Windows\Customer Experience Improvement Program\Uploader`" >> APB_Log.txt"
+cmd /s /c "schtasks /change /tn `"\Microsoft\Windows\Customer Experience Improvement Program\Uploader`" /disable >> APB_Log.txt"
+cmd /s /c "schtasks /end /tn `"\Microsoft\Windows\Application Experience\Microsoft Compatibility Appraiser`" >> APB_Log.txt"
+cmd /s /c "schtasks /change /tn `"\Microsoft\Windows\Application Experience\Microsoft Compatibility Appraiser`" /disable >> APB_Log.txt"
+cmd /s /c "schtasks /end /tn `"\Microsoft\Windows\Application Experience\ProgramDataUpdater`" >> APB_Log.txt"
+cmd /s /c "schtasks /change /tn `"\Microsoft\Windows\Application Experience\ProgramDataUpdater`" /disable >> APB_Log.txt"
+cmd /s /c "schtasks /end /tn `"\Microsoft\Windows\Application Experience\StartupAppTask`" >> APB_Log.txt"
+cmd /s /c "schtasks /change /tn `"\Microsoft\Windows\Application Experience\StartupAppTask`" /disable >> APB_Log.txt"
+cmd /s /c "schtasks /end /tn `"\Microsoft\Windows\DiskDiagnostic\Microsoft-Windows-DiskDiagnosticDataCollector`" >> APB_Log.txt"
+cmd /s /c "schtasks /change /tn `"\Microsoft\Windows\DiskDiagnostic\Microsoft-Windows-DiskDiagnosticDataCollector`" /disable >> APB_Log.txt"
+cmd /s /c "schtasks /end /tn `"\Microsoft\Windows\DiskDiagnostic\Microsoft-Windows-DiskDiagnosticResolver`" >> APB_Log.txt"
+cmd /s /c "schtasks /change /tn `"\Microsoft\Windows\DiskDiagnostic\Microsoft-Windows-DiskDiagnosticResolver`" /disable >> APB_Log.txt"
+cmd /s /c "schtasks /end /tn `"\Microsoft\Windows\Power Efficiency Diagnostics\AnalyzeSystem`" >> APB_Log.txt"
+cmd /s /c "schtasks /change /tn `"\Microsoft\Windows\Power Efficiency Diagnostics\AnalyzeSystem`" /disable >> APB_Log.txt"
+cmd /s /c "schtasks /end /tn `"\Microsoft\Windows\Shell\FamilySafetyMonitor`" >> APB_Log.txt"
+cmd /s /c "schtasks /change /tn `"\Microsoft\Windows\Shell\FamilySafetyMonitor`" /disable >> APB_Log.txt"
+cmd /s /c "schtasks /end /tn `"\Microsoft\Windows\Shell\FamilySafetyRefresh`" >> APB_Log.txt"
+cmd /s /c "schtasks /change /tn `"\Microsoft\Windows\Shell\FamilySafetyRefresh`" /disable >> APB_Log.txt"
+cmd /s /c "schtasks /end /tn `"\Microsoft\Windows\Shell\FamilySafetyUpload`" >> APB_Log.txt"
+cmd /s /c "schtasks /change /tn `"\Microsoft\Windows\Shell\FamilySafetyUpload`" /disable >> APB_Log.txt"
+cmd /s /c "schtasks /end /tn `"\Microsoft\Windows\Autochk\Proxy`" >> APB_Log.txt"
+cmd /s /c "schtasks /change /tn `"\Microsoft\Windows\Autochk\Proxy`" /disable >> APB_Log.txt"
+cmd /s /c "schtasks /end /tn `"\Microsoft\Windows\Maintenance\WinSAT`" >> APB_Log.txt"
+cmd /s /c "schtasks /change /tn `"\Microsoft\Windows\Maintenance\WinSAT`" /disable >> APB_Log.txt"
+cmd /s /c "schtasks /end /tn `"\Microsoft\Windows\Application Experience\AitAgent`" >> APB_Log.txt"
+cmd /s /c "schtasks /change /tn `"\Microsoft\Windows\Application Experience\AitAgent`" /disable >> APB_Log.txt"
+cmd /s /c "schtasks /end /tn `"\Microsoft\Windows\Windows Error Reporting\QueueReporting`" >> APB_Log.txt"
+cmd /s /c "schtasks /change /tn `"\Microsoft\Windows\Windows Error Reporting\QueueReporting`" /disable >> APB_Log.txt"
+cmd /s /c "schtasks /end /tn `"\Microsoft\Windows\CloudExperienceHost\CreateObjectTask`" >> APB_Log.txt"
+cmd /s /c "schtasks /change /tn `"\Microsoft\Windows\CloudExperienceHost\CreateObjectTask`" /disable >> APB_Log.txt"
+cmd /s /c "schtasks /end /tn `"\Microsoft\Windows\DiskFootprint\Diagnostics`" >> APB_Log.txt"
+cmd /s /c "schtasks /change /tn `"\Microsoft\Windows\DiskFootprint\Diagnostics`" /disable >> APB_Log.txt"
+cmd /s /c "schtasks /end /tn `"\Microsoft\Windows\FileHistory\File History (maintenance mode)`" >> APB_Log.txt"
+cmd /s /c "schtasks /change /tn `"\Microsoft\Windows\FileHistory\File History (maintenance mode)`" /disable >> APB_Log.txt"
+cmd /s /c "schtasks /end /tn `"\Microsoft\Windows\PI\Sqm-Tasks`" >> APB_Log.txt"
+cmd /s /c "schtasks /change /tn `"\Microsoft\Windows\PI\Sqm-Tasks`" /disable >> APB_Log.txt"
+cmd /s /c "schtasks /end /tn `"\Microsoft\Windows\NetTrace\GatherNetworkInfo`" >> APB_Log.txt"
+cmd /s /c "schtasks /change /tn `"\Microsoft\Windows\NetTrace\GatherNetworkInfo`" /disable >> APB_Log.txt"
+cmd /s /c "schtasks /end /tn `"\Microsoft\Windows\AppID\SmartScreenSpecific`" >> APB_Log.txt"
+cmd /s /c "schtasks /change /tn `"\Microsoft\Windows\AppID\SmartScreenSpecific`" /disable >> APB_Log.txt"
+cmd /s /c "schtasks /end /tn `"\Microsoft\Office\OfficeTelemetryAgentFallBack2016`" >> APB_Log.txt"
+cmd /s /c "schtasks /change /tn `"\Microsoft\Office\OfficeTelemetryAgentFallBack2016`" /disable >> APB_Log.txt"
+cmd /s /c "schtasks /end /tn `"\Microsoft\Office\OfficeTelemetryAgentLogOn2016`" >> APB_Log.txt"
+cmd /s /c "schtasks /change /tn `"\Microsoft\Office\OfficeTelemetryAgentLogOn2016`" /disable >> APB_Log.txt"
+cmd /s /c "schtasks /end /tn `"\Microsoft\Office\OfficeTelemetryAgentLogOn`" >> APB_Log.txt"
+cmd /s /c "schtasks /change /TN `"\Microsoft\Office\OfficeTelemetryAgentLogOn`" /disable >> APB_Log.txt"
+cmd /s /c "schtasks /end /tn `"\Microsoftd\Office\OfficeTelemetryAgentFallBack`" >> APB_Log.txt"
+cmd /s /c "schtasks /change /TN `"\Microsoftd\Office\OfficeTelemetryAgentFallBack`" /disable >> APB_Log.txt"
+cmd /s /c "schtasks /end /tn `"\Microsoft\Office\Office 15 Subscription Heartbeat`" >> APB_Log.txt"
+cmd /s /c "schtasks /change /TN `"\Microsoft\Office\Office 15 Subscription Heartbeat`" /disable >> APB_Log.txt"
+cmd /s /c "schtasks /end /tn `"\Microsoft\Windows\Time Synchronization\ForceSynchronizeTime`" >> APB_Log.txt"
+cmd /s /c "schtasks /change /TN `"\Microsoft\Windows\Time Synchronization\ForceSynchronizeTime`" /disable >> APB_Log.txt"
+cmd /s /c "schtasks /end /tn `"\Microsoft\Windows\Time Synchronization\SynchronizeTime`" >> APB_Log.txt"
+cmd /s /c "schtasks /change /TN `"\Microsoft\Windows\Time Synchronization\SynchronizeTime`" /disable >> APB_Log.txt"
+cmd /s /c "schtasks /end /tn `"\Microsoft\Windows\WindowsUpdate\Automatic App Update`" >> APB_Log.txt"
+cmd /s /c "schtasks /change /TN `"\Microsoft\Windows\WindowsUpdate\Automatic App Update`" /disable >> APB_Log.txt"
+cmd /s /c "schtasks /end /tn `"\Microsoft\Windows\Device Information\Device`" >> APB_Log.txt"
+cmd /s /c "schtasks /change /TN `"\Microsoft\Windows\Device Information\Device`" /disable >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: Disable Telemetry Through Registry [OnyxFine]
+# CAT: Privacy & Telemetry
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 56 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "reg add `"HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Device Metadata`" /v `"PreventDeviceMetadataFromNetwork`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\DataCollection`" /v `"AllowTelemetry`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKCU\SOFTWARE\Microsoft\InputPersonalization`" /v `"RestrictImplicitInkCollection`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKCU\SOFTWARE\Microsoft\InputPersonalization`" /v `"RestrictImplicitTextCollection`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKCU\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Sensor\Permissions\{BFA794E4-F964-4FDB-90F6-51056BFE4B44}`" /v `"SensorPermissionState`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Sensor\Overrides\{BFA794E4-F964-4FDB-90F6-51056BFE4B44}`" /v `"SensorPermissionState`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\WUDF`" /v `"LogEnable`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\WUDF`" /v `"LogLevel`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SOFTWARE\Policies\Microsoft\Windows\DataCollection`" /v `"AllowTelemetry`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SOFTWARE\Policies\Microsoft\Windows\DataCollection`" /v `"DoNotShowFeedbackNotifications`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SOFTWARE\Policies\Microsoft\Windows\DataCollection`" /v `"AllowCommercialDataPipeline`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SOFTWARE\Policies\Microsoft\Windows\DataCollection`" /v `"AllowDeviceNameInTelemetry`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SOFTWARE\Policies\Microsoft\Windows\DataCollection`" /v `"LimitEnhancedDiagnosticDataWindowsAnalytics`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SOFTWARE\Policies\Microsoft\Windows\DataCollection`" /v `"MicrosoftEdgeDataOptIn`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKCU\SOFTWARE\Microsoft\Siuf\Rules`" /v `"NumberOfSIUFInPeriod`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKCU\SOFTWARE\Microsoft\Siuf\Rules`" /v `"PeriodInNanoSeconds`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKCU\SOFTWARE\Policies\Microsoft\Assistance\Client\1.0`" /v `"NoExplicitFeedback`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SOFTWARE\Policies\Microsoft\Assistance\Client\1.0`" /v `"NoActiveHelp`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SOFTWARE\Policies\Microsoft\Windows\AppCompat`" /v `"DisableInventory`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SOFTWARE\Policies\Microsoft\Windows\AppCompat`" /v `"AITEnable`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SOFTWARE\Policies\Microsoft\Windows\AppCompat`" /v `"DisableUAR`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SOFTWARE\Policies\Microsoft\Windows\TabletPC`" /v `"PreventHandwritingDataSharing`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SOFTWARE\Policies\Microsoft\Windows\TabletPC`" /v `"DoSvc`" /t REG_DWORD /d `"3`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SOFTWARE\Policies\Microsoft\Windows\LocationAndSensors`" /v `"DisableLocation`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SOFTWARE\Policies\Microsoft\Windows\LocationAndSensors`" /v `"DisableLocationScripting`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SOFTWARE\Policies\Microsoft\Windows\LocationAndSensors`" /v `"DisableSensors`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SOFTWARE\Policies\Microsoft\Windows\LocationAndSensors`" /v `"DisableWindowsLocationProvider`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SOFTWARE\Policies\Microsoft\DeviceHealthAttestationService`" /v `"DisableSendGenericDriverNotFoundToWER`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SOFTWARE\Policies\Microsoft\Windows\DeviceInstall\Settings`" /v `"DisableSendGenericDriverNotFoundToWER`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\DriverDatabase\Policies\Settings`" /v `"DisableSendGenericDriverNotFoundToWER`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SOFTWARE\Policies\Microsoft\Windows\System`" /v `"PublishUserActivities`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SOFTWARE\Policies\Microsoft\Windows\System`" /v `"EnableActivityFeed`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SOFTWARE\Policies\Microsoft\Windows\System`" /v `"UploadUserActivities`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SOFTWARE\Policies\Microsoft\SQMClient\Windows`" /v `"CEIPEnable`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SOFTWARE\Microsoft\SQMClient\Reliability`" /v `"CEIPEnable`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SOFTWARE\Microsoft\SQMClient\Reliability`" /v `"SqmLoggerRunning`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SOFTWARE\Microsoft\SQMClient\Windows`" /v `"CEIPEnable`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SOFTWARE\Microsoft\SQMClient\Windows`" /v `"DisableOptinExperience`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SOFTWARE\Microsoft\SQMClient\Windows`" /v `"SqmLoggerRunning`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SOFTWARE\Microsoft\SQMClient\IE`" /v `"SqmLoggerRunning`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SOFTWARE\Policies\Microsoft\Windows\HandwritingErrorReports`" /v `"PreventHandwritingErrorReports`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SOFTWARE\Policies\Microsoft\Windows\FileHistory`" /v `"Disabled`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKCU\SOFTWARE\Microsoft\MediaPlayer\Preferences`" /v `"UsageTracking`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SOFTWARE\Policies\Microsoft\Windows\Explorer`" /v `"NoUseStoreOpenWith`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SOFTWARE\Policies\Microsoft\Windows\CloudContent`" /v `"DisableSoftLanding`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SOFTWARE\Policies\Microsoft\Peernet`" /v `"Disabled`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\DeliveryOptimization\Config`" /v DODownloadMode /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SOFTWARE\Microsoft\PolicyManager\default\WiFi\AllowWiFiHotSpotReporting`" /v value /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKCU\SOFTWARE\Microsoft\InputPersonalization\TrainedDataStore`" /v `"HarvestContacts`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\AdvertisingInfo`" /v `"Enabled`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SOFTWARE\Policies\Microsoft\Windows\AdvertisingInfo`" /v `"DisabledByGroupPolicy`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SOFTWARE\Policies\Microsoft\MRT`" /v `"DontOfferThroughWUAU`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SOFTWARE\Policies\Microsoft\Biometrics`" /v `"Enabled`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Services\dmwappushservice`" /v `"Start`" /t REG_DWORD /d `"4`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\DriverDatabase\Policies\Settings`" /v `"DisableSendGenericDriverNotFoundToWER`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKCU\Control Panel\International\User Profile`" /v `"HttpAcceptLanguageOptOut`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: Disable AutoLoggers [OnyxFine]
+# CAT: Privacy & Telemetry
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 40 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+Write-Output "No action - this tweak was retired for safety."
+# REVERT
+Write-Output "No action - this tweak was retired for safety."
+### END
+### TWEAK
+# NAME: Disable Telemetry Services [OnyxFine]
+# CAT: Privacy & Telemetry
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 3 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "sc config DiagTrack start= disabled >> APB_Log.txt"
+cmd /s /c "sc config dmwappushservice start= disabled >> APB_Log.txt"
+cmd /s /c "sc config diagnosticshub.standardcollector.service start= disabled >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: Creating Restore Point [OnyxFine]
+# CAT: System [extreme]
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 1 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "reg add `"HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\SystemRestore`" /v `"SystemRestorePointCreationFrequency`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: Reset Internet [OnyxFine]
+# CAT: Network & Latency
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 8 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "netsh int ip reset"
+cmd /s /c "netsh int ipv4 reset"
+cmd /s /c "netsh int ipv6 reset"
+cmd /s /c "netsh int tcp reset"
+cmd /s /c "netsh winsock reset"
+cmd /s /c "netsh advfirewall reset"
+cmd /s /c "netsh branchcache reset"
+cmd /s /c "netsh http flush logbuffer"
+# REVERT
+### END
+### TWEAK
+# NAME: Enable CTCP [OnyxFine]
+# CAT: Network & Latency
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 1 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "netsh int tcp set supplemental Internet congestionprovider=ctcp"
+# REVERT
+### END
+### TWEAK
+# NAME: Enable BBR2 [OnyxFine]
+# CAT: Network & Latency
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 5 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "netsh int tcp set supplemental Template=Compat CongestionProvider=bbr2"
+cmd /s /c "netsh int tcp set supplemental Template=Internet CongestionProvider=bbr2"
+cmd /s /c "netsh int tcp set supplemental Template=Datacenter CongestionProvider=bbr2"
+cmd /s /c "netsh int tcp set supplemental Template=InternetCustom CongestionProvider=bbr2"
+cmd /s /c "netsh int tcp set supplemental Template=DatacenterCustom CongestionProvider=bbr2"
+# REVERT
+### END
+### TWEAK
+# NAME: Enable MSI Mode for Network Adapter [OnyxFine]
+# CAT: GPU Tweaks [extreme]
+# RISK: Risky
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 2 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "reg add `"HKEY_LOCAL_MACHINE\SYSTEM\SYSTEM\CurrentControlSet\Enum\%%l\Device Parameters\Interrupt Management\MessageSignaledInterruptProperties`" /v `"MSISupported`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKEY_LOCAL_MACHINE\SYSTEM\SYSTEM\CurrentControlSet\Enum\%%l\Device Parameters\Interrupt Management\Affinity Policy`" /v `"DevicePriority`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: Disable Network Throttling [OnyxFine]
+# CAT: System [extreme]
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 1 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "reg add `"HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile`" /v `"NetworkThrottlingIndex`" /t REG_DWORD /d `"4294967295`" /f >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: Set Network Autotuning to Disabled [OnyxFine]
+# CAT: System [extreme]
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 1 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "netsh int tcp set global autotuninglevel=disabled"
+# REVERT
+### END
+### TWEAK
+# NAME: Disable ECN [OnyxFine]
+# CAT: System [extreme]
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 1 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "netsh int tcp set global ecncapability=disabled"
+# REVERT
+### END
+### TWEAK
+# NAME: Enable DCA [OnyxFine]
+# CAT: System [extreme]
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 1 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "netsh int tcp set global dca=enabled"
+# REVERT
+### END
+### TWEAK
+# NAME: Enable NetDMA [OnyxFine]
+# CAT: GPU Tweaks [extreme]
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 1 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "netsh int tcp set global netdma=enabled"
+# REVERT
+### END
+### TWEAK
+# NAME: Disable RSC [OnyxFine]
+# CAT: System [extreme]
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 1 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "netsh int tcp set global rsc=disabled"
+# REVERT
+### END
+### TWEAK
+# NAME: Enable RSS [OnyxFine]
+# CAT: System [extreme]
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 2 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "netsh int tcp set global rss=enabled"
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Services\Ndis\Parameters`" /v `"RssBaseCpu`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: Disable TCP Timestamps [OnyxFine]
+# CAT: Kernel & Memory [extreme]
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 1 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "netsh int tcp set global timestamps=disabled"
+# REVERT
+### END
+### TWEAK
+# NAME: Set Initial RTO to 2ms [OnyxFine]
+# CAT: System [extreme]
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 1 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "netsh int tcp set global initialRto=2000"
+# REVERT
+### END
+### TWEAK
+# NAME: Set MTU Size to 1500 [OnyxFine]
+# CAT: System [extreme]
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 1 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "netsh interface ipv4 set subinterface "Ethernet" mtu=1500 store=persistent"
+# REVERT
+### END
+### TWEAK
+# NAME: Disable NonSackRTTresiliency [OnyxFine]
+# CAT: System [extreme]
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 1 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "netsh int tcp set global nonsackrttresiliency=disabled"
+# REVERT
+### END
+### TWEAK
+# NAME: Set Max Syn Retransmissions to 2 [OnyxFine]
+# CAT: System [extreme]
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 1 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "netsh int tcp set global maxsynretransmissions=2"
+# REVERT
+### END
+### TWEAK
+# NAME: Disable MPP [OnyxFine]
+# CAT: System [extreme]
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 1 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "netsh int tcp set security mpp=disabled"
+# REVERT
+### END
+### TWEAK
+# NAME: Disable Security Profiles [OnyxFine]
+# CAT: System [extreme]
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 1 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "netsh int tcp set security profiles=disabled"
+# REVERT
+### END
+### TWEAK
+# NAME: Disable Heuristics [OnyxFine]
+# CAT: System [extreme]
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 1 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "netsh int tcp set heuristics disabled"
+# REVERT
+### END
+### TWEAK
+# NAME: Increase ARP Cache Size to 4096 [OnyxFine]
+# CAT: System [extreme]
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 1 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "netsh int ip set global neighborcachelimit=4096"
+# REVERT
+### END
+### TWEAK
+# NAME: Enable CTCP [OnyxFine]
+# CAT: Network & Latency
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 1 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "netsh int tcp set supplemental Internet congestionprovider=ctcp"
+# REVERT
+### END
+### TWEAK
+# NAME: Disable Task Offloading [OnyxFine]
+# CAT: System [extreme]
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 1 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "netsh int ip set global taskoffload=disabled"
+# REVERT
+### END
+### TWEAK
+# NAME: Disable IPv6 [OnyxFine]
+# CAT: System [extreme]
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 1 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "netsh int ipv6 set state disabled"
+# REVERT
+### END
+### TWEAK
+# NAME: Disable ISATAP [OnyxFine]
+# CAT: System [extreme]
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 1 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "netsh int isatap set state disabled"
+# REVERT
+### END
+### TWEAK
+# NAME: Disable Teredo [OnyxFine]
+# CAT: System [extreme]
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 1 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "netsh int teredo set state disabled"
+# REVERT
+### END
+### TWEAK
+# NAME: Set TTL to 64 [OnyxFine]
+# CAT: System [extreme]
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 1 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Services\Tcpip\Parameters`" /v `"DefaultTTL`" /t REG_DWORD /d `"64`" /f >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: Enable TCP Window Scaling [OnyxFine]
+# CAT: System [extreme]
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 1 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Services\Tcpip\Parameters`" /v `"Tcp1323Opts`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: Set TcpMaxDupAcks [OnyxFine]
+# CAT: System [extreme]
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 1 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Services\Tcpip\Parameters`" /v `"TcpMaxDupAcks`" /t REG_DWORD /d `"2`" /f >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: Disable SackOpts [OnyxFine]
+# CAT: System [extreme]
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 1 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Services\Tcpip\Parameters`" /v `"SackOpts`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: Increase Maximum Port Number [OnyxFine]
+# CAT: System [extreme]
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 1 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Services\Tcpip\Parameters`" /v `"MaxUserPort`" /t REG_DWORD /d `"65534`" /f >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: Decrease Time to Wait in "TIME_WAIT" State [OnyxFine]
+# CAT: System [extreme]
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 1 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Services\Tcpip\Parameters`" /v `"TcpTimedWaitDelay`" /t REG_DWORD /d `"30`" /f >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: Set Network Priorities [OnyxFine]
+# CAT: Services Debloat
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 4 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Services\Tcpip\ServiceProvider`" /v `"LocalPriority`" /t REG_DWORD /d `"4`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Services\Tcpip\ServiceProvider`" /v `"HostsPriority`" /t REG_DWORD /d `"5`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Services\Tcpip\ServiceProvider`" /v `"DnsPriority`" /t REG_DWORD /d `"6`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Services\Tcpip\ServiceProvider`" /v `"NetbtPriority`" /t REG_DWORD /d `"7`" /f >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: Adjust Sock Address Size [OnyxFine]
+# CAT: System [extreme]
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 2 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Services\Tcpip\Parameters\Winsock`" /v `"MinSockAddrLength`" /t REG_DWORD /d `"16`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Services\Tcpip\Parameters\Winsock`" /v `"MaxSockAddrLength`" /t REG_DWORD /d `"16`" /f >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: Disable Nagle's Algorithm [OnyxFine]
+# CAT: System [extreme]
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 3 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Services\Tcpip\Parameters\Interfaces`" /v `"TcpAckFrequency`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Services\Tcpip\Parameters\Interfaces`" /v `"TCPNoDelay`" /t REG_DWORD /d `"1`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Services\Tcpip\Parameters\Interfaces`" /v `"TcpDelAckTicks`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: Disable Delivery Optimization [OnyxFine]
+# CAT: System [extreme]
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 3 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "reg add `"HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\DeliveryOptimization\Config`" /v `"DODownloadMode`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\DeliveryOptimization\Config`" /v `"DownloadMode`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\DeliveryOptimization\Settings`" /v `"DownloadMode`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: Disable Auto Disconnect for Idle Connections [OnyxFine]
+# CAT: System [extreme]
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 1 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\services\LanmanServer\Parameters`" /v `"autodisconnect`" /t REG_DWORD /d `"4294967295`" /f >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: Limit Number of SMB Sessions [OnyxFine]
+# CAT: System [extreme]
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 1 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\services\LanmanServer\Parameters`" /v `"Size`" /t REG_DWORD /d `"3`" /f >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: Disable Oplocks [OnyxFine]
+# CAT: System [extreme]
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 1 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\services\LanmanServer\Parameters`" /v `"EnableOplocks`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: Set IRP Stack Size [OnyxFine]
+# CAT: System [extreme]
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 1 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\services\LanmanServer\Parameters`" /v `"IRPStackSize`" /t REG_DWORD /d `"20`" /f >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: Disable Sharing Violations [OnyxFine]
+# CAT: System [extreme]
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 2 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\services\LanmanServer\Parameters`" /v `"SharingViolationDelay`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\services\LanmanServer\Parameters`" /v `"SharingViolationRetries`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: Disable NIC Power Savings [OnyxFine]
+# CAT: System [extreme]
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 28 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "reg add `"%%n`" /v `"AutoPowerSaveModeEnabled`" /t REG_SZ /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"%%n`" /v `"AutoDisableGigabit`" /t REG_SZ /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"%%n`" /v `"AdvancedEEE`" /t REG_SZ /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"%%n`" /v `"DisableDelayedPowerUp`" /t REG_SZ /d `"2`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"%%n`" /v `"*EEE`" /t REG_SZ /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"%%n`" /v `"EEE`" /t REG_SZ /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"%%n`" /v `"EnablePME`" /t REG_SZ /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"%%n`" /v `"EEELinkAdvertisement`" /t REG_SZ /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"%%n`" /v `"EnableGreenEthernet`" /t REG_SZ /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"%%n`" /v `"EnableSavePowerNow`" /t REG_SZ /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"%%n`" /v `"EnablePowerManagement`" /t REG_SZ /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"%%n`" /v `"EnableDynamicPowerGating`" /t REG_SZ /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"%%n`" /v `"EnableConnectedPowerGating`" /t REG_SZ /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"%%n`" /v `"EnableWakeOnLan`" /t REG_SZ /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"%%n`" /v `"GigaLite`" /t REG_SZ /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"%%n`" /v `"NicAutoPowerSaver`" /t REG_SZ /d `"2`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"%%n`" /v `"PowerDownPll`" /t REG_SZ /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"%%n`" /v `"PowerSavingMode`" /t REG_SZ /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"%%n`" /v `"ReduceSpeedOnPowerDown`" /t REG_SZ /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"%%n`" /v `"SmartPowerDownEnable`" /t REG_SZ /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"%%n`" /v `"S5NicKeepOverrideMacAddrV2`" /t REG_SZ /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"%%n`" /v `"S5WakeOnLan`" /t REG_SZ /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"%%n`" /v `"ULPMode`" /t REG_SZ /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"%%n`" /v `"WakeOnDisconnect`" /t REG_SZ /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"%%n`" /v `"*WakeOnMagicPacket`" /t REG_SZ /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"%%n`" /v `"*WakeOnPattern`" /t REG_SZ /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"%%n`" /v `"WakeOnLink`" /t REG_SZ /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"%%n`" /v `"WolShutdownLinkSpeed`" /t REG_SZ /d `"2`" /f >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: Disable Jumbo Frame [OnyxFine]
+# CAT: System [extreme]
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 1 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "reg add `"%%n`" /v `"JumboPacket`" /t REG_SZ /d `"1514`" /f >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: Configure Receive/Transmit Buffers [OnyxFine]
+# CAT: System [extreme]
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 2 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "reg add `"%%n`" /v `"ReceiveBuffers`" /t REG_SZ /d `"1024`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"%%n`" /v `"TransmitBuffers`" /t REG_SZ /d `"4096`" /f >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: Configure Offloads [OnyxFine]
+# CAT: System [extreme]
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 10 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "reg add `"%%n`" /v `"IPChecksumOffloadIPv4`" /t REG_SZ /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"%%n`" /v `"LsoV1IPv4`" /t REG_SZ /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"%%n`" /v `"LsoV2IPv4`" /t REG_SZ /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"%%n`" /v `"LsoV2IPv6`" /t REG_SZ /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"%%n`" /v `"PMARPOffload`" /t REG_SZ /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"%%n`" /v `"PMNSOffload`" /t REG_SZ /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"%%n`" /v `"TCPChecksumOffloadIPv4`" /t REG_SZ /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"%%n`" /v `"TCPChecksumOffloadIPv6`" /t REG_SZ /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"%%n`" /v `"UDPChecksumOffloadIPv6`" /t REG_SZ /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"%%n`" /v `"UDPChecksumOffloadIPv4`" /t REG_SZ /d `"0`" /f >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: Enable RSS in NIC [OnyxFine]
+# CAT: System [extreme]
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 3 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "reg add `"%%n`" /v `"RSS`" /t REG_SZ /d `"1`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"%%n`" /v `"*NumRssQueues`" /t REG_SZ /d `"2`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"%%n`" /v `"RSSProfile`" /t REG_SZ /d `"3`" /f >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: Disable Flow Control [OnyxFine]
+# CAT: System [extreme]
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 2 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "reg add `"%%n`" /v `"*FlowControl`" /t REG_SZ /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"%%n`" /v `"FlowControlCap`" /t REG_SZ /d `"0`" /f >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: Remove Interrupt Delays [OnyxFine]
+# CAT: System [extreme]
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 4 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "reg add `"%%n`" /v `"TxIntDelay`" /t REG_SZ /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"%%n`" /v `"TxAbsIntDelay`" /t REG_SZ /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"%%n`" /v `"RxIntDelay`" /t REG_SZ /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"%%n`" /v `"RxAbsIntDelay`" /t REG_SZ /d `"0`" /f >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: Remove Adapter Notification [OnyxFine]
+# CAT: System [extreme]
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 1 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "reg add `"%%n`" /v `"FatChannelIntolerant`" /t REG_SZ /d `"0`" /f >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: Disable Interrupt Moderation [OnyxFine]
+# CAT: System [extreme]
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 1 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "reg add `"%%n`" /v `"*InterruptModeration`" /t REG_SZ /d `"0`" /f >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: Enable WeakHost Send and Recieve (melodytheneko) [OnyxFine]
+# CAT: System [extreme]
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 115 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+Write-Output "No action - this tweak was retired for safety."
+# REVERT
+Write-Output "No action - this tweak was retired for safety."
+### END
+### TWEAK
+# NAME: Import OnyxFine Power Plan [OnyxFine]
+# CAT: GPU Tweaks [extreme]
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 2 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "powercfg -import `"C:\Ancels Power Plan.pow`" 11111111-1111-1111-1111-111111111111 >> APB_Log.txt"
+cmd /s /c "powercfg -setactive 11111111-1111-1111-1111-111111111111 >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: Delete Balanced Power Plan [OnyxFine]
+# CAT: System [extreme]
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 1 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "powercfg -delete 381b4222-f694-41f0-9685-ff5bb260df2e >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: Delete Power Saver Power Plan [OnyxFine]
+# CAT: System [extreme]
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 1 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "powercfg -delete a1841308-3541-4fab-bc81-f71556f20b4a >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: Delete High Performance Power Plan [OnyxFine]
+# CAT: System [extreme]
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 1 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "powercfg -delete 8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: Delete Ultimate Performance Power Plan [OnyxFine]
+# CAT: System [extreme]
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 1 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "powercfg -delete e9a42b02-d5df-448d-aa00-03f14749eb61 >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: Delete AMD Ryzen Balanced Power Plan [OnyxFine]
+# CAT: System [extreme]
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 1 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "powercfg -delete 9897998c-92de-4669-853f-b7cd3ecb2790 >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: Import OnyxFine Power Plan [OnyxFine]
+# CAT: GPU Tweaks [extreme]
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 2 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "powercfg -import `"C:\Ancels Experimental Power Plan.pow`" 22222222-2222-2222-2222-222222222222 >> APB_Log.txt"
+cmd /s /c "powercfg -setactive 22222222-2222-2222-2222-222222222222 >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: Delete Balanced Power Plan [OnyxFine]
+# CAT: System [extreme]
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 1 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "powercfg -delete 381b4222-f694-41f0-9685-ff5bb260df2e >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: Delete Power Saver Power Plan [OnyxFine]
+# CAT: System [extreme]
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 1 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "powercfg -delete a1841308-3541-4fab-bc81-f71556f20b4a >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: Delete High Performance Power Plan [OnyxFine]
+# CAT: System [extreme]
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 1 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "powercfg -delete 8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: Delete Ultimate Performance Power Plan [OnyxFine]
+# CAT: System [extreme]
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 1 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "powercfg -delete e9a42b02-d5df-448d-aa00-03f14749eb61 >> APB_Log.txt"
+# REVERT
+### END
+### TWEAK
+# NAME: Delete AMD Ryzen Balanced Power Plan [OnyxFine]
+# CAT: System [extreme]
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 5 registry/command operations from OnyxFine Performance Batch.
+# DEDUPE: skip
+# APPLY
+cmd /s /c "powercfg -delete 9897998c-92de-4669-853f-b7cd3ecb2790 >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}\0000`" /v `"PerfLevelSrc`" /t REG_DWORD /d `"2222`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}\0000`" /v `"PowerMizerEnable`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}\0000`" /v `"PowerMizerLevel`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+cmd /s /c "reg add `"HKLM\SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}\0000`" /v `"PowerMizerLevelAC`" /t REG_DWORD /d `"0`" /f >> APB_Log.txt"
+# REVERT
+### END
+

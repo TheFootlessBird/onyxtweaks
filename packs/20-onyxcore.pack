@@ -1,0 +1,1266 @@
+### TWEAK
+# NAME: Activity History - Disable [OnyxCore]
+# CAT: Essential Tweaks
+# RISK: Safe
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: Stops Windows from publishing or uploading user activities while preserving clipboard history.
+# APPLY
+if (-not (Test-Path -LiteralPath 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\System')) { New-Item -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\System' -Force | Out-Null }; Set-ItemProperty -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\System' -Name 'EnableActivityFeed' -Value "1" -Type DWord -Force
+if (-not (Test-Path -LiteralPath 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\System')) { New-Item -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\System' -Force | Out-Null }; Set-ItemProperty -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\System' -Name 'PublishUserActivities' -Value "0" -Type DWord -Force
+if (-not (Test-Path -LiteralPath 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\System')) { New-Item -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\System' -Force | Out-Null }; Set-ItemProperty -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\System' -Name 'UploadUserActivities' -Value "0" -Type DWord -Force
+# REVERT
+Remove-ItemProperty -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\System' -Name 'EnableActivityFeed' -ErrorAction SilentlyContinue
+Remove-ItemProperty -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\System' -Name 'PublishUserActivities' -ErrorAction SilentlyContinue
+Remove-ItemProperty -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\System' -Name 'UploadUserActivities' -ErrorAction SilentlyContinue
+### END
+### TWEAK
+# NAME: Hibernation - Disable [OnyxCore]
+# CAT: Essential Tweaks
+# RISK: Safe
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: Hibernation is really meant for laptops as it saves what's in memory before turning the PC off. It really should never be used.
+# APPLY
+if (-not (Test-Path -LiteralPath 'HKLM:\System\CurrentControlSet\Control\Session Manager\Power')) { New-Item -Path 'HKLM:\System\CurrentControlSet\Control\Session Manager\Power' -Force | Out-Null }; Set-ItemProperty -Path 'HKLM:\System\CurrentControlSet\Control\Session Manager\Power' -Name 'HibernateEnabled' -Value "0" -Type DWord -Force
+if (-not (Test-Path -LiteralPath 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\FlyoutMenuSettings')) { New-Item -Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\FlyoutMenuSettings' -Force | Out-Null }; Set-ItemProperty -Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\FlyoutMenuSettings' -Name 'ShowHibernateOption' -Value "0" -Type DWord -Force
+powercfg.exe /hibernate off
+# REVERT
+if (-not (Test-Path -LiteralPath 'HKLM:\System\CurrentControlSet\Control\Session Manager\Power')) { New-Item -Path 'HKLM:\System\CurrentControlSet\Control\Session Manager\Power' -Force | Out-Null }; Set-ItemProperty -Path 'HKLM:\System\CurrentControlSet\Control\Session Manager\Power' -Name 'HibernateEnabled' -Value "1" -Type DWord -Force
+if (-not (Test-Path -LiteralPath 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\FlyoutMenuSettings')) { New-Item -Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\FlyoutMenuSettings' -Force | Out-Null }; Set-ItemProperty -Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\FlyoutMenuSettings' -Name 'ShowHibernateOption' -Value "1" -Type DWord -Force
+powercfg.exe /hibernate on
+### END
+### TWEAK
+# NAME: Widgets - Remove [OnyxCore]
+# CAT: Essential Tweaks
+# RISK: Safe
+# CPU: All
+# GPU: All
+# OS: Windows 11
+# DESC: Removes the annoying widgets in the bottom left of the Taskbar.
+# APPLY
+
+      # Sometimes if you dont stop the Widgets process the removal may fail
+
+      Get-Process *Widget* -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+      Get-AppxPackage Microsoft.WidgetsPlatformRuntime -AllUsers -ErrorAction SilentlyContinue | Remove-AppxPackage -AllUsers -ErrorAction SilentlyContinue
+      Get-AppxPackage MicrosoftWindows.Client.WebExperience -AllUsers -ErrorAction SilentlyContinue | Remove-AppxPackage -AllUsers -ErrorAction SilentlyContinue
+
+      # restart Explorer so the taskbar drops the Widgets button (Explorer relaunches itself)
+      Stop-Process -Name explorer -Force -ErrorAction SilentlyContinue
+      Write-Output "Removed widgets"
+
+# REVERT
+Write-Output "Widgets were uninstalled. To get them back, install 'Windows Web Experience Pack' from the Microsoft Store, then turn Widgets on in Taskbar settings."
+### END
+### TWEAK
+# NAME: Legacy Start Menu layout (retired - unsafe on recent builds)
+# CAT: Essential Tweaks
+# RISK: Safe
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: Bring back the old Start Menu layout from before the gradual rollout of the new one in 25H2. On newer versions of Windows !!THIS TWEAK WILL NOT WORK!!
+# APPLY
+Write-Output "No action - this tweak was retired for safety."
+# REVERT
+Write-Output "No action - this tweak was retired for safety."
+### END
+### TWEAK
+# NAME: Welcome Experience tips after updates - Disable [OnyxCore]
+# CAT: Essential Tweaks
+# RISK: Safe
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: Turns off the Welcome Experience tips that pop up after Windows updates (the get-more-out-of-Windows panel). Revert restores defaults.
+# APPLY
+cmd /s /c "reg add "HKCU\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager" /v "SubscribedContent-338398Enabled" /t REG_DWORD /d "0" /f"
+# REVERT
+cmd /s /c "reg delete "HKCU\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager" /v "SubscribedContent-338398Enabled" /f >nul 2>&1"
+### END
+### TWEAK
+# NAME: Location Tracking - Disable [OnyxCore]
+# CAT: Essential Tweaks
+# RISK: Safe
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: Disables Location Tracking.
+# APPLY
+if (-not (Test-Path -LiteralPath 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\location')) { New-Item -Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\location' -Force | Out-Null }; Set-ItemProperty -Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\location' -Name 'Value' -Value "Deny" -Type String -Force
+if (-not (Test-Path -LiteralPath 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Sensor\Overrides\{BFA794E4-F964-4FDB-90F6-51056BFE4B44}')) { New-Item -Path 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Sensor\Overrides\{BFA794E4-F964-4FDB-90F6-51056BFE4B44}' -Force | Out-Null }; Set-ItemProperty -Path 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Sensor\Overrides\{BFA794E4-F964-4FDB-90F6-51056BFE4B44}' -Name 'SensorPermissionState' -Value "0" -Type DWord -Force
+if (-not (Test-Path -LiteralPath 'HKLM:\SYSTEM\Maps')) { New-Item -Path 'HKLM:\SYSTEM\Maps' -Force | Out-Null }; Set-ItemProperty -Path 'HKLM:\SYSTEM\Maps' -Name 'AutoUpdateEnabled' -Value "0" -Type DWord -Force
+# REVERT
+if (-not (Test-Path -LiteralPath 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\location')) { New-Item -Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\location' -Force | Out-Null }; Set-ItemProperty -Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\location' -Name 'Value' -Value "Allow" -Type String -Force
+if (-not (Test-Path -LiteralPath 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Sensor\Overrides\{BFA794E4-F964-4FDB-90F6-51056BFE4B44}')) { New-Item -Path 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Sensor\Overrides\{BFA794E4-F964-4FDB-90F6-51056BFE4B44}' -Force | Out-Null }; Set-ItemProperty -Path 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Sensor\Overrides\{BFA794E4-F964-4FDB-90F6-51056BFE4B44}' -Name 'SensorPermissionState' -Value "1" -Type DWord -Force
+if (-not (Test-Path -LiteralPath 'HKLM:\SYSTEM\Maps')) { New-Item -Path 'HKLM:\SYSTEM\Maps' -Force | Out-Null }; Set-ItemProperty -Path 'HKLM:\SYSTEM\Maps' -Name 'AutoUpdateEnabled' -Value "1" -Type DWord -Force
+### END
+### TWEAK
+# NAME: Services - Set to Manual [OnyxCore]
+# CAT: Essential Tweaks
+# RISK: Safe
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: Sets some services to Manual startup and adjusts the SvcHostSplitThresholdInKB registry value to better match system memory, which can significantly reduce the number of svchost.exe processes.
+# APPLY
+
+      $Memory = (Get-CimInstance Win32_PhysicalMemory | Measure-Object Capacity -Sum).Sum / 1KB
+      Set-ItemProperty -Path "HKLM:\SYSTEM\CurrentControlSet\Control" -Name SvcHostSplitThresholdInKB -Value ([int][math]::Min($Memory, 2147483647)) -Type DWord
+
+# REVERT
+Set-ItemProperty -Path 'HKLM:\SYSTEM\CurrentControlSet\Control' -Name 'SvcHostSplitThresholdInKB' -Value 3670016 -Type DWord
+### END
+### TWEAK
+# NAME: Brave Browser - Debloat [OnyxCore]
+# CAT: z__Advanced Tweaks - CAUTION
+# RISK: Safe
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: Disables various annoyances like Brave Rewards, Leo AI, Crypto Wallet and VPN.
+# DEDUPE: skip
+# APPLY
+if (-not (Test-Path -LiteralPath 'HKLM:\SOFTWARE\Policies\BraveSoftware\Brave')) { New-Item -Path 'HKLM:\SOFTWARE\Policies\BraveSoftware\Brave' -Force | Out-Null }; Set-ItemProperty -Path 'HKLM:\SOFTWARE\Policies\BraveSoftware\Brave' -Name 'BraveRewardsDisabled' -Value "1" -Type DWord -Force
+if (-not (Test-Path -LiteralPath 'HKLM:\SOFTWARE\Policies\BraveSoftware\Brave')) { New-Item -Path 'HKLM:\SOFTWARE\Policies\BraveSoftware\Brave' -Force | Out-Null }; Set-ItemProperty -Path 'HKLM:\SOFTWARE\Policies\BraveSoftware\Brave' -Name 'BraveWalletDisabled' -Value "1" -Type DWord -Force
+if (-not (Test-Path -LiteralPath 'HKLM:\SOFTWARE\Policies\BraveSoftware\Brave')) { New-Item -Path 'HKLM:\SOFTWARE\Policies\BraveSoftware\Brave' -Force | Out-Null }; Set-ItemProperty -Path 'HKLM:\SOFTWARE\Policies\BraveSoftware\Brave' -Name 'BraveVPNDisabled' -Value "1" -Type DWord -Force
+if (-not (Test-Path -LiteralPath 'HKLM:\SOFTWARE\Policies\BraveSoftware\Brave')) { New-Item -Path 'HKLM:\SOFTWARE\Policies\BraveSoftware\Brave' -Force | Out-Null }; Set-ItemProperty -Path 'HKLM:\SOFTWARE\Policies\BraveSoftware\Brave' -Name 'BraveAIChatEnabled' -Value "0" -Type DWord -Force
+if (-not (Test-Path -LiteralPath 'HKLM:\SOFTWARE\Policies\BraveSoftware\Brave')) { New-Item -Path 'HKLM:\SOFTWARE\Policies\BraveSoftware\Brave' -Force | Out-Null }; Set-ItemProperty -Path 'HKLM:\SOFTWARE\Policies\BraveSoftware\Brave' -Name 'BraveStatsPingEnabled' -Value "0" -Type DWord -Force
+if (-not (Test-Path -LiteralPath 'HKLM:\SOFTWARE\Policies\BraveSoftware\Brave')) { New-Item -Path 'HKLM:\SOFTWARE\Policies\BraveSoftware\Brave' -Force | Out-Null }; Set-ItemProperty -Path 'HKLM:\SOFTWARE\Policies\BraveSoftware\Brave' -Name 'BraveNewsDisabled' -Value "1" -Type DWord -Force
+if (-not (Test-Path -LiteralPath 'HKLM:\SOFTWARE\Policies\BraveSoftware\Brave')) { New-Item -Path 'HKLM:\SOFTWARE\Policies\BraveSoftware\Brave' -Force | Out-Null }; Set-ItemProperty -Path 'HKLM:\SOFTWARE\Policies\BraveSoftware\Brave' -Name 'BraveTalkDisabled' -Value "1" -Type DWord -Force
+if (-not (Test-Path -LiteralPath 'HKLM:\SOFTWARE\Policies\BraveSoftware\Brave')) { New-Item -Path 'HKLM:\SOFTWARE\Policies\BraveSoftware\Brave' -Force | Out-Null }; Set-ItemProperty -Path 'HKLM:\SOFTWARE\Policies\BraveSoftware\Brave' -Name 'TorDisabled' -Value "1" -Type DWord -Force
+if (-not (Test-Path -LiteralPath 'HKLM:\SOFTWARE\Policies\BraveSoftware\Brave')) { New-Item -Path 'HKLM:\SOFTWARE\Policies\BraveSoftware\Brave' -Force | Out-Null }; Set-ItemProperty -Path 'HKLM:\SOFTWARE\Policies\BraveSoftware\Brave' -Name 'BraveP3AEnabled' -Value "0" -Type DWord -Force
+if (-not (Test-Path -LiteralPath 'HKLM:\SOFTWARE\Policies\BraveSoftware\Brave')) { New-Item -Path 'HKLM:\SOFTWARE\Policies\BraveSoftware\Brave' -Force | Out-Null }; Set-ItemProperty -Path 'HKLM:\SOFTWARE\Policies\BraveSoftware\Brave' -Name 'UrlKeyedAnonymizedDataCollectionEnabled' -Value "0" -Type DWord -Force
+if (-not (Test-Path -LiteralPath 'HKLM:\SOFTWARE\Policies\BraveSoftware\Brave')) { New-Item -Path 'HKLM:\SOFTWARE\Policies\BraveSoftware\Brave' -Force | Out-Null }; Set-ItemProperty -Path 'HKLM:\SOFTWARE\Policies\BraveSoftware\Brave' -Name 'SafeBrowsingExtendedReportingEnabled' -Value "0" -Type DWord -Force
+if (-not (Test-Path -LiteralPath 'HKLM:\SOFTWARE\Policies\BraveSoftware\Brave')) { New-Item -Path 'HKLM:\SOFTWARE\Policies\BraveSoftware\Brave' -Force | Out-Null }; Set-ItemProperty -Path 'HKLM:\SOFTWARE\Policies\BraveSoftware\Brave' -Name 'MetricsReportingEnabled' -Value "0" -Type DWord -Force
+# REVERT
+Remove-ItemProperty -Path 'HKLM:\SOFTWARE\Policies\BraveSoftware\Brave' -Name 'BraveRewardsDisabled' -ErrorAction SilentlyContinue
+Remove-ItemProperty -Path 'HKLM:\SOFTWARE\Policies\BraveSoftware\Brave' -Name 'BraveWalletDisabled' -ErrorAction SilentlyContinue
+Remove-ItemProperty -Path 'HKLM:\SOFTWARE\Policies\BraveSoftware\Brave' -Name 'BraveVPNDisabled' -ErrorAction SilentlyContinue
+Remove-ItemProperty -Path 'HKLM:\SOFTWARE\Policies\BraveSoftware\Brave' -Name 'BraveAIChatEnabled' -ErrorAction SilentlyContinue
+Remove-ItemProperty -Path 'HKLM:\SOFTWARE\Policies\BraveSoftware\Brave' -Name 'BraveStatsPingEnabled' -ErrorAction SilentlyContinue
+Remove-ItemProperty -Path 'HKLM:\SOFTWARE\Policies\BraveSoftware\Brave' -Name 'BraveNewsDisabled' -ErrorAction SilentlyContinue
+Remove-ItemProperty -Path 'HKLM:\SOFTWARE\Policies\BraveSoftware\Brave' -Name 'BraveTalkDisabled' -ErrorAction SilentlyContinue
+Remove-ItemProperty -Path 'HKLM:\SOFTWARE\Policies\BraveSoftware\Brave' -Name 'TorDisabled' -ErrorAction SilentlyContinue
+Remove-ItemProperty -Path 'HKLM:\SOFTWARE\Policies\BraveSoftware\Brave' -Name 'BraveP3AEnabled' -ErrorAction SilentlyContinue
+Remove-ItemProperty -Path 'HKLM:\SOFTWARE\Policies\BraveSoftware\Brave' -Name 'UrlKeyedAnonymizedDataCollectionEnabled' -ErrorAction SilentlyContinue
+Remove-ItemProperty -Path 'HKLM:\SOFTWARE\Policies\BraveSoftware\Brave' -Name 'SafeBrowsingExtendedReportingEnabled' -ErrorAction SilentlyContinue
+Remove-ItemProperty -Path 'HKLM:\SOFTWARE\Policies\BraveSoftware\Brave' -Name 'MetricsReportingEnabled' -ErrorAction SilentlyContinue
+### END
+### TWEAK
+# NAME: RDP Unsigned File Warnings - Disable [OnyxCore]
+# CAT: z__Advanced Tweaks - CAUTION
+# RISK: Safe
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: Disables warnings shown when launching unsigned RDP files introduced with the latest Windows 10 and 11 updates.
+# DEDUPE: skip
+# APPLY
+if (-not (Test-Path -LiteralPath 'HKLM:\SOFTWARE\Policies\Microsoft\Windows NT\Terminal Services\Client')) { New-Item -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Windows NT\Terminal Services\Client' -Force | Out-Null }; Set-ItemProperty -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Windows NT\Terminal Services\Client' -Name 'RedirectionWarningDialogVersion' -Value "1" -Type DWord -Force
+if (-not (Test-Path -LiteralPath 'HKCU:\SOFTWARE\Microsoft\Terminal Server Client')) { New-Item -Path 'HKCU:\SOFTWARE\Microsoft\Terminal Server Client' -Force | Out-Null }; Set-ItemProperty -Path 'HKCU:\SOFTWARE\Microsoft\Terminal Server Client' -Name 'RdpLaunchConsentAccepted' -Value "1" -Type DWord -Force
+# REVERT
+Remove-ItemProperty -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Windows NT\Terminal Services\Client' -Name 'RedirectionWarningDialogVersion' -ErrorAction SilentlyContinue
+Remove-ItemProperty -Path 'HKCU:\SOFTWARE\Microsoft\Terminal Server Client' -Name 'RdpLaunchConsentAccepted' -ErrorAction SilentlyContinue
+### END
+### TWEAK
+# NAME: Microsoft Edge - Debloat [OnyxCore]
+# CAT: z__Advanced Tweaks - CAUTION
+# RISK: Safe
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: Disables various telemetry options, popups, and other annoyances in Edge.
+# DEDUPE: skip
+# APPLY
+if (-not (Test-Path -LiteralPath 'HKLM:\SOFTWARE\Policies\Microsoft\EdgeUpdate')) { New-Item -Path 'HKLM:\SOFTWARE\Policies\Microsoft\EdgeUpdate' -Force | Out-Null }; Set-ItemProperty -Path 'HKLM:\SOFTWARE\Policies\Microsoft\EdgeUpdate' -Name 'CreateDesktopShortcutDefault' -Value "0" -Type DWord -Force
+if (-not (Test-Path -LiteralPath 'HKLM:\SOFTWARE\Policies\Microsoft\Edge')) { New-Item -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Edge' -Force | Out-Null }; Set-ItemProperty -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Edge' -Name 'PersonalizationReportingEnabled' -Value "0" -Type DWord -Force
+if (-not (Test-Path -LiteralPath 'HKLM:\SOFTWARE\Policies\Microsoft\Edge\ExtensionInstallBlocklist')) { New-Item -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Edge\ExtensionInstallBlocklist' -Force | Out-Null }; Set-ItemProperty -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Edge\ExtensionInstallBlocklist' -Name '1' -Value "ofefcgjbeghpigppfmkologfjadafddi" -Type String -Force
+if (-not (Test-Path -LiteralPath 'HKLM:\SOFTWARE\Policies\Microsoft\Edge')) { New-Item -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Edge' -Force | Out-Null }; Set-ItemProperty -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Edge' -Name 'ShowRecommendationsEnabled' -Value "0" -Type DWord -Force
+if (-not (Test-Path -LiteralPath 'HKLM:\SOFTWARE\Policies\Microsoft\Edge')) { New-Item -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Edge' -Force | Out-Null }; Set-ItemProperty -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Edge' -Name 'HideFirstRunExperience' -Value "1" -Type DWord -Force
+if (-not (Test-Path -LiteralPath 'HKLM:\SOFTWARE\Policies\Microsoft\Edge')) { New-Item -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Edge' -Force | Out-Null }; Set-ItemProperty -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Edge' -Name 'UserFeedbackAllowed' -Value "0" -Type DWord -Force
+if (-not (Test-Path -LiteralPath 'HKLM:\SOFTWARE\Policies\Microsoft\Edge')) { New-Item -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Edge' -Force | Out-Null }; Set-ItemProperty -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Edge' -Name 'ConfigureDoNotTrack' -Value "1" -Type DWord -Force
+if (-not (Test-Path -LiteralPath 'HKLM:\SOFTWARE\Policies\Microsoft\Edge')) { New-Item -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Edge' -Force | Out-Null }; Set-ItemProperty -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Edge' -Name 'AlternateErrorPagesEnabled' -Value "0" -Type DWord -Force
+if (-not (Test-Path -LiteralPath 'HKLM:\SOFTWARE\Policies\Microsoft\Edge')) { New-Item -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Edge' -Force | Out-Null }; Set-ItemProperty -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Edge' -Name 'EdgeCollectionsEnabled' -Value "0" -Type DWord -Force
+if (-not (Test-Path -LiteralPath 'HKLM:\SOFTWARE\Policies\Microsoft\Edge')) { New-Item -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Edge' -Force | Out-Null }; Set-ItemProperty -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Edge' -Name 'EdgeShoppingAssistantEnabled' -Value "0" -Type DWord -Force
+if (-not (Test-Path -LiteralPath 'HKLM:\SOFTWARE\Policies\Microsoft\Edge')) { New-Item -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Edge' -Force | Out-Null }; Set-ItemProperty -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Edge' -Name 'MicrosoftEdgeInsiderPromotionEnabled' -Value "0" -Type DWord -Force
+if (-not (Test-Path -LiteralPath 'HKLM:\SOFTWARE\Policies\Microsoft\Edge')) { New-Item -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Edge' -Force | Out-Null }; Set-ItemProperty -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Edge' -Name 'ShowMicrosoftRewards' -Value "0" -Type DWord -Force
+if (-not (Test-Path -LiteralPath 'HKLM:\SOFTWARE\Policies\Microsoft\Edge')) { New-Item -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Edge' -Force | Out-Null }; Set-ItemProperty -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Edge' -Name 'WebWidgetAllowed' -Value "0" -Type DWord -Force
+if (-not (Test-Path -LiteralPath 'HKLM:\SOFTWARE\Policies\Microsoft\Edge')) { New-Item -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Edge' -Force | Out-Null }; Set-ItemProperty -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Edge' -Name 'DiagnosticData' -Value "0" -Type DWord -Force
+if (-not (Test-Path -LiteralPath 'HKLM:\SOFTWARE\Policies\Microsoft\Edge')) { New-Item -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Edge' -Force | Out-Null }; Set-ItemProperty -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Edge' -Name 'EdgeAssetDeliveryServiceEnabled' -Value "0" -Type DWord -Force
+if (-not (Test-Path -LiteralPath 'HKLM:\SOFTWARE\Policies\Microsoft\Edge')) { New-Item -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Edge' -Force | Out-Null }; Set-ItemProperty -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Edge' -Name 'WalletDonationEnabled' -Value "0" -Type DWord -Force
+if (-not (Test-Path -LiteralPath 'HKLM:\SOFTWARE\Policies\Microsoft\Edge')) { New-Item -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Edge' -Force | Out-Null }; Set-ItemProperty -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Edge' -Name 'DefaultBrowserSettingsCampaignEnabled' -Value "0" -Type DWord -Force
+# REVERT
+Remove-ItemProperty -Path 'HKLM:\SOFTWARE\Policies\Microsoft\EdgeUpdate' -Name 'CreateDesktopShortcutDefault' -ErrorAction SilentlyContinue
+Remove-ItemProperty -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Edge' -Name 'PersonalizationReportingEnabled' -ErrorAction SilentlyContinue
+Remove-ItemProperty -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Edge\ExtensionInstallBlocklist' -Name '1' -ErrorAction SilentlyContinue
+Remove-ItemProperty -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Edge' -Name 'ShowRecommendationsEnabled' -ErrorAction SilentlyContinue
+Remove-ItemProperty -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Edge' -Name 'HideFirstRunExperience' -ErrorAction SilentlyContinue
+Remove-ItemProperty -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Edge' -Name 'UserFeedbackAllowed' -ErrorAction SilentlyContinue
+Remove-ItemProperty -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Edge' -Name 'ConfigureDoNotTrack' -ErrorAction SilentlyContinue
+Remove-ItemProperty -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Edge' -Name 'AlternateErrorPagesEnabled' -ErrorAction SilentlyContinue
+Remove-ItemProperty -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Edge' -Name 'EdgeCollectionsEnabled' -ErrorAction SilentlyContinue
+Remove-ItemProperty -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Edge' -Name 'EdgeShoppingAssistantEnabled' -ErrorAction SilentlyContinue
+Remove-ItemProperty -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Edge' -Name 'MicrosoftEdgeInsiderPromotionEnabled' -ErrorAction SilentlyContinue
+Remove-ItemProperty -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Edge' -Name 'ShowMicrosoftRewards' -ErrorAction SilentlyContinue
+Remove-ItemProperty -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Edge' -Name 'WebWidgetAllowed' -ErrorAction SilentlyContinue
+Remove-ItemProperty -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Edge' -Name 'DiagnosticData' -ErrorAction SilentlyContinue
+Remove-ItemProperty -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Edge' -Name 'EdgeAssetDeliveryServiceEnabled' -ErrorAction SilentlyContinue
+Remove-ItemProperty -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Edge' -Name 'WalletDonationEnabled' -ErrorAction SilentlyContinue
+Remove-ItemProperty -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Edge' -Name 'DefaultBrowserSettingsCampaignEnabled' -ErrorAction SilentlyContinue
+### END
+### TWEAK
+# NAME: ConsumerFeatures - Disable [OnyxCore]
+# CAT: Essential Tweaks
+# RISK: Safe
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: Stops promoted app installs and reduces app suggestions from Microsoft Store content.
+# APPLY
+if (-not (Test-Path -LiteralPath 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\CloudContent')) { New-Item -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\CloudContent' -Force | Out-Null }; Set-ItemProperty -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\CloudContent' -Name 'DisableWindowsConsumerFeatures' -Value "1" -Type DWord -Force
+# REVERT
+Remove-ItemProperty -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\CloudContent' -Name 'DisableWindowsConsumerFeatures' -ErrorAction SilentlyContinue
+### END
+### TWEAK
+# NAME: Telemetry - Disable [OnyxCore]
+# CAT: Essential Tweaks
+# RISK: Safe
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: Disables Microsoft Telemetry.
+# APPLY
+if (-not (Test-Path -LiteralPath 'HKCU:\Software\Microsoft\Windows\CurrentVersion\AdvertisingInfo')) { New-Item -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\AdvertisingInfo' -Force | Out-Null }; Set-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\AdvertisingInfo' -Name 'Enabled' -Value "0" -Type DWord -Force
+if (-not (Test-Path -LiteralPath 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Privacy')) { New-Item -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Privacy' -Force | Out-Null }; Set-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Privacy' -Name 'TailoredExperiencesWithDiagnosticDataEnabled' -Value "0" -Type DWord -Force
+if (-not (Test-Path -LiteralPath 'HKCU:\Software\Microsoft\Speech_OneCore\Settings\OnlineSpeechPrivacy')) { New-Item -Path 'HKCU:\Software\Microsoft\Speech_OneCore\Settings\OnlineSpeechPrivacy' -Force | Out-Null }; Set-ItemProperty -Path 'HKCU:\Software\Microsoft\Speech_OneCore\Settings\OnlineSpeechPrivacy' -Name 'HasAccepted' -Value "0" -Type DWord -Force
+if (-not (Test-Path -LiteralPath 'HKCU:\Software\Microsoft\Input\TIPC')) { New-Item -Path 'HKCU:\Software\Microsoft\Input\TIPC' -Force | Out-Null }; Set-ItemProperty -Path 'HKCU:\Software\Microsoft\Input\TIPC' -Name 'Enabled' -Value "0" -Type DWord -Force
+if (-not (Test-Path -LiteralPath 'HKCU:\Software\Microsoft\InputPersonalization')) { New-Item -Path 'HKCU:\Software\Microsoft\InputPersonalization' -Force | Out-Null }; Set-ItemProperty -Path 'HKCU:\Software\Microsoft\InputPersonalization' -Name 'RestrictImplicitInkCollection' -Value "1" -Type DWord -Force
+if (-not (Test-Path -LiteralPath 'HKCU:\Software\Microsoft\InputPersonalization')) { New-Item -Path 'HKCU:\Software\Microsoft\InputPersonalization' -Force | Out-Null }; Set-ItemProperty -Path 'HKCU:\Software\Microsoft\InputPersonalization' -Name 'RestrictImplicitTextCollection' -Value "1" -Type DWord -Force
+if (-not (Test-Path -LiteralPath 'HKCU:\Software\Microsoft\InputPersonalization\TrainedDataStore')) { New-Item -Path 'HKCU:\Software\Microsoft\InputPersonalization\TrainedDataStore' -Force | Out-Null }; Set-ItemProperty -Path 'HKCU:\Software\Microsoft\InputPersonalization\TrainedDataStore' -Name 'HarvestContacts' -Value "0" -Type DWord -Force
+if (-not (Test-Path -LiteralPath 'HKCU:\Software\Microsoft\Personalization\Settings')) { New-Item -Path 'HKCU:\Software\Microsoft\Personalization\Settings' -Force | Out-Null }; Set-ItemProperty -Path 'HKCU:\Software\Microsoft\Personalization\Settings' -Name 'AcceptedPrivacyPolicy' -Value "0" -Type DWord -Force
+if (-not (Test-Path -LiteralPath 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\DataCollection')) { New-Item -Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\DataCollection' -Force | Out-Null }; Set-ItemProperty -Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\DataCollection' -Name 'AllowTelemetry' -Value "0" -Type DWord -Force
+if (-not (Test-Path -LiteralPath 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced')) { New-Item -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' -Force | Out-Null }; Set-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' -Name 'Start_TrackProgs' -Value "0" -Type DWord -Force
+if (-not (Test-Path -LiteralPath 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\System')) { New-Item -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\System' -Force | Out-Null }; Set-ItemProperty -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\System' -Name 'PublishUserActivities' -Value "0" -Type DWord -Force
+if (-not (Test-Path -LiteralPath 'HKCU:\Software\Microsoft\Siuf\Rules')) { New-Item -Path 'HKCU:\Software\Microsoft\Siuf\Rules' -Force | Out-Null }; Set-ItemProperty -Path 'HKCU:\Software\Microsoft\Siuf\Rules' -Name 'NumberOfSIUFInPeriod' -Value "0" -Type DWord -Force
+
+      # Disable Defender Auto Sample Submission
+      Set-MpPreference -SubmitSamplesConsent 2
+
+      # Disable (Connected User Experiences and Telemetry) Service
+      Set-Service -Name diagtrack -StartupType Disabled
+
+      # Disable (Windows Error Reporting Manager) Service
+      Set-Service -Name WerSvc -StartupType Disabled -ErrorAction SilentlyContinue
+
+      # Disable PowerShell 7 telemetry
+      [Environment]::SetEnvironmentVariable('POWERSHELL_TELEMETRY_OPTOUT', '1', 'Machine')
+
+      Remove-ItemProperty -Path "HKCU:\Software\Microsoft\Siuf\Rules" -Name PeriodInNanoSeconds -ErrorAction SilentlyContinue
+      
+# REVERT
+Remove-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\AdvertisingInfo' -Name 'Enabled' -ErrorAction SilentlyContinue
+Remove-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Privacy' -Name 'TailoredExperiencesWithDiagnosticDataEnabled' -ErrorAction SilentlyContinue
+Remove-ItemProperty -Path 'HKCU:\Software\Microsoft\Speech_OneCore\Settings\OnlineSpeechPrivacy' -Name 'HasAccepted' -ErrorAction SilentlyContinue
+Remove-ItemProperty -Path 'HKCU:\Software\Microsoft\Input\TIPC' -Name 'Enabled' -ErrorAction SilentlyContinue
+Remove-ItemProperty -Path 'HKCU:\Software\Microsoft\InputPersonalization' -Name 'RestrictImplicitInkCollection' -ErrorAction SilentlyContinue
+Remove-ItemProperty -Path 'HKCU:\Software\Microsoft\InputPersonalization' -Name 'RestrictImplicitTextCollection' -ErrorAction SilentlyContinue
+Remove-ItemProperty -Path 'HKCU:\Software\Microsoft\InputPersonalization\TrainedDataStore' -Name 'HarvestContacts' -ErrorAction SilentlyContinue
+Remove-ItemProperty -Path 'HKCU:\Software\Microsoft\Personalization\Settings' -Name 'AcceptedPrivacyPolicy' -ErrorAction SilentlyContinue
+Remove-ItemProperty -Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\DataCollection' -Name 'AllowTelemetry' -ErrorAction SilentlyContinue
+Remove-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' -Name 'Start_TrackProgs' -ErrorAction SilentlyContinue
+Remove-ItemProperty -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\System' -Name 'PublishUserActivities' -ErrorAction SilentlyContinue
+Remove-ItemProperty -Path 'HKCU:\Software\Microsoft\Siuf\Rules' -Name 'NumberOfSIUFInPeriod' -ErrorAction SilentlyContinue
+
+      # Enable Defender Auto Sample Submission
+      Set-MpPreference -SubmitSamplesConsent 1
+
+      # Enable (Connected User Experiences and Telemetry) Service
+      Set-Service -Name diagtrack -StartupType Automatic
+
+      # Enable (Windows Error Reporting Manager) Service
+      Set-Service -Name WerSvc -StartupType Manual -ErrorAction SilentlyContinue
+
+      # Enable PowerShell 7 telemetry
+      [Environment]::SetEnvironmentVariable('POWERSHELL_TELEMETRY_OPTOUT', '', 'Machine')
+      
+### END
+### TWEAK
+# NAME: Delivery Optimization - Disable [OnyxCore]
+# CAT: Essential Tweaks
+# RISK: Safe
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: Stops Windows from using your bandwidth to upload updates to other PCs on the internet or local network.
+# APPLY
+if (-not (Test-Path -LiteralPath 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\DeliveryOptimization')) { New-Item -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\DeliveryOptimization' -Force | Out-Null }; Set-ItemProperty -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\DeliveryOptimization' -Name 'DODownloadMode' -Value "0" -Type DWord -Force
+# REVERT
+Remove-ItemProperty -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\DeliveryOptimization' -Name 'DODownloadMode' -ErrorAction SilentlyContinue
+### END
+### TWEAK
+# NAME: Microsoft Edge - Remove [OnyxCore]
+# CAT: z__Advanced Tweaks - CAUTION
+# RISK: Safe
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: Uninstalls Microsoft Edge by creating dummy MicrosoftEdge.exe file in the legacy Edge folder. This tricks Windows into unlocking the official Edge uninstaller allowing for a system-level removal.
+# DEDUPE: skip
+# APPLY
+$Path = Resolve-Path -Path "$Env:ProgramFiles (x86)\Microsoft\Edge\Application\*\Installer\setup.exe" | Select-Object -Last 1
+
+      if (Test-Path $Path) {
+          New-Item -Path "$Env:SystemRoot\SystemApps\Microsoft.MicrosoftEdge_8wekyb3d8bbwe\MicrosoftEdge.exe" -Force
+          Start-Process -FilePath $Path -ArgumentList "--uninstall --system-level --force-uninstall --delete-profile"
+          Write-Host "Microsoft Edge was removed"
+      } else {
+          Write-Host "Microsoft Edge is not installed"
+      }
+# REVERT
+Write-Host "Installing Microsoft Edge..."
+      winget install Microsoft.Edge --source winget
+### END
+### TWEAK
+# NAME: BitLocker - Disable [OnyxCore]
+# CAT: Essential Tweaks
+# RISK: Risky
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: Decrypts your system drive and turns BitLocker off. This removes disk encryption (anyone holding the drive can read it) and runs a long background decryption. Only apply if you are sure you do not need encryption. Undo opens Windows' BitLocker settings so you can re-encrypt and back up your recovery key there.
+# APPLY
+Disable-BitLocker -MountPoint $Env:SystemDrive
+# REVERT
+Start-Process control.exe -ArgumentList "/name Microsoft.BitLockerDriveEncryption"; Write-Output "Opened BitLocker settings: turn BitLocker back on there so Windows re-encrypts the drive and backs up your recovery key."
+### END
+### TWEAK
+# NAME: Date & Time - Set Time to UTC [OnyxCore]
+# CAT: z__Advanced Tweaks - CAUTION
+# RISK: Safe
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: Essential for computers that are dual booting. Fixes the time sync with Linux systems.
+# DEDUPE: skip
+# APPLY
+if (-not (Test-Path -LiteralPath 'HKLM:\SYSTEM\CurrentControlSet\Control\TimeZoneInformation')) { New-Item -Path 'HKLM:\SYSTEM\CurrentControlSet\Control\TimeZoneInformation' -Force | Out-Null }; Set-ItemProperty -Path 'HKLM:\SYSTEM\CurrentControlSet\Control\TimeZoneInformation' -Name 'RealTimeIsUniversal' -Value "1" -Type QWord -Force
+# REVERT
+if (-not (Test-Path -LiteralPath 'HKLM:\SYSTEM\CurrentControlSet\Control\TimeZoneInformation')) { New-Item -Path 'HKLM:\SYSTEM\CurrentControlSet\Control\TimeZoneInformation' -Force | Out-Null }; Set-ItemProperty -Path 'HKLM:\SYSTEM\CurrentControlSet\Control\TimeZoneInformation' -Name 'RealTimeIsUniversal' -Value "0" -Type QWord -Force
+### END
+### TWEAK
+# NAME: Microsoft OneDrive - Remove [OnyxCore]
+# CAT: z__Advanced Tweaks - CAUTION
+# RISK: Safe
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: Denies permission to remove OneDrive user files, then uses its own uninstaller to remove it and restores the original permission afterward.
+# DEDUPE: skip
+# APPLY
+# Deny permission to remove OneDrive folder
+
+      Write-Host "Uninstalling OneDrive..."
+      Start-Process -FilePath (Join-Path $Env:SystemRoot "System32\OneDriveSetup.exe") -ArgumentList '/uninstall'
+
+      # Some of OneDrive files use explorer, and OneDrive uses FileCoAuth
+      Write-Host "Removing leftover OneDrive Files..."
+
+      Stop-Process -Name FileCoAuth,Explorer
+
+      Remove-Item "$Env:LocalAppData\Microsoft\OneDrive" -Recurse -Force
+      Remove-Item "$Env:ProgramData\Microsoft OneDrive" -Recurse -Force
+
+      # Grant back permission to access OneDrive folder
+
+      if (-not (Get-ChildItem -Path $Env:OneDrive)) {
+          Remove-Item -Path $Env:OneDrive -Recurse
+          [Environment]::SetEnvironmentVariable('OneDrive', $null, 'User')
+      }
+
+      # Disable OneSyncSvc
+      Set-Service -Name OneSyncSvc -StartupType Disabled
+# REVERT
+Write-Host "Installing OneDrive"
+      winget install Microsoft.Onedrive --source winget
+
+      # Enabled OneSyncSvc
+      Set-Service -Name OneSyncSvc -StartupType Automatic
+### END
+### TWEAK
+# NAME: File Explorer Home and Gallery - Disable [OnyxCore]
+# CAT: z__Advanced Tweaks - CAUTION
+# RISK: Safe
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: Removes the Home and Gallery from Explorer and sets This PC as default.
+# DEDUPE: skip
+# APPLY
+if (-not (Test-Path -LiteralPath 'HKCU:\Software\Classes\CLSID\{f874310e-b6b7-47dc-bc84-b9e6b38f5903}')) { New-Item -Path 'HKCU:\Software\Classes\CLSID\{f874310e-b6b7-47dc-bc84-b9e6b38f5903}' -Force | Out-Null }; Set-ItemProperty -Path 'HKCU:\Software\Classes\CLSID\{f874310e-b6b7-47dc-bc84-b9e6b38f5903}' -Name 'System.IsPinnedToNameSpaceTree' -Value "0" -Type DWord -Force
+if (-not (Test-Path -LiteralPath 'HKCU:\Software\Classes\CLSID\{e88865ea-0e1c-4e20-9aa6-edcd0212c87c}')) { New-Item -Path 'HKCU:\Software\Classes\CLSID\{e88865ea-0e1c-4e20-9aa6-edcd0212c87c}' -Force | Out-Null }; Set-ItemProperty -Path 'HKCU:\Software\Classes\CLSID\{e88865ea-0e1c-4e20-9aa6-edcd0212c87c}' -Name 'System.IsPinnedToNameSpaceTree' -Value "0" -Type DWord -Force
+if (-not (Test-Path -LiteralPath 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced')) { New-Item -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' -Force | Out-Null }; Set-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' -Name 'LaunchTo' -Value "1" -Type DWord -Force
+# REVERT
+Remove-ItemProperty -Path 'HKCU:\Software\Classes\CLSID\{f874310e-b6b7-47dc-bc84-b9e6b38f5903}' -Name 'System.IsPinnedToNameSpaceTree' -ErrorAction SilentlyContinue
+Remove-ItemProperty -Path 'HKCU:\Software\Classes\CLSID\{e88865ea-0e1c-4e20-9aa6-edcd0212c87c}' -Name 'System.IsPinnedToNameSpaceTree' -ErrorAction SilentlyContinue
+Remove-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' -Name 'LaunchTo' -ErrorAction SilentlyContinue
+### END
+### TWEAK
+# NAME: Visual Effects - Set to Best Performance [OnyxCore]
+# CAT: z__Advanced Tweaks - CAUTION
+# RISK: Safe
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: Sets the system preferences to performance. You can do this manually with sysdm.cpl as well.
+# DEDUPE: skip
+# APPLY
+if (-not (Test-Path -LiteralPath 'HKCU:\Control Panel\Desktop')) { New-Item -Path 'HKCU:\Control Panel\Desktop' -Force | Out-Null }; Set-ItemProperty -Path 'HKCU:\Control Panel\Desktop' -Name 'DragFullWindows' -Value "0" -Type String -Force
+if (-not (Test-Path -LiteralPath 'HKCU:\Control Panel\Desktop')) { New-Item -Path 'HKCU:\Control Panel\Desktop' -Force | Out-Null }; Set-ItemProperty -Path 'HKCU:\Control Panel\Desktop' -Name 'MenuShowDelay' -Value "200" -Type String -Force
+if (-not (Test-Path -LiteralPath 'HKCU:\Control Panel\Desktop\WindowMetrics')) { New-Item -Path 'HKCU:\Control Panel\Desktop\WindowMetrics' -Force | Out-Null }; Set-ItemProperty -Path 'HKCU:\Control Panel\Desktop\WindowMetrics' -Name 'MinAnimate' -Value "0" -Type String -Force
+if (-not (Test-Path -LiteralPath 'HKCU:\Control Panel\Keyboard')) { New-Item -Path 'HKCU:\Control Panel\Keyboard' -Force | Out-Null }; Set-ItemProperty -Path 'HKCU:\Control Panel\Keyboard' -Name 'KeyboardDelay' -Value "0" -Type DWord -Force
+if (-not (Test-Path -LiteralPath 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced')) { New-Item -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' -Force | Out-Null }; Set-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' -Name 'ListviewAlphaSelect' -Value "0" -Type DWord -Force
+if (-not (Test-Path -LiteralPath 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced')) { New-Item -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' -Force | Out-Null }; Set-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' -Name 'ListviewShadow' -Value "0" -Type DWord -Force
+if (-not (Test-Path -LiteralPath 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced')) { New-Item -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' -Force | Out-Null }; Set-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' -Name 'TaskbarAnimations' -Value "0" -Type DWord -Force
+if (-not (Test-Path -LiteralPath 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\VisualEffects')) { New-Item -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\VisualEffects' -Force | Out-Null }; Set-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\VisualEffects' -Name 'VisualFXSetting' -Value "3" -Type DWord -Force
+if (-not (Test-Path -LiteralPath 'HKCU:\Software\Microsoft\Windows\DWM')) { New-Item -Path 'HKCU:\Software\Microsoft\Windows\DWM' -Force | Out-Null }; Set-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\DWM' -Name 'EnableAeroPeek' -Value "0" -Type DWord -Force
+if (-not (Test-Path -LiteralPath 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced')) { New-Item -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' -Force | Out-Null }; Set-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' -Name 'TaskbarMn' -Value "0" -Type DWord -Force
+if (-not (Test-Path -LiteralPath 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced')) { New-Item -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' -Force | Out-Null }; Set-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' -Name 'ShowTaskViewButton' -Value "0" -Type DWord -Force
+if (-not (Test-Path -LiteralPath 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Search')) { New-Item -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Search' -Force | Out-Null }; Set-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Search' -Name 'SearchboxTaskbarMode' -Value "0" -Type DWord -Force
+Set-ItemProperty -Path "HKCU:\Control Panel\Desktop" -Name "UserPreferencesMask" -Type Binary -Value ([byte[]](144,18,3,128,16,0,0,0))
+# REVERT
+if (-not (Test-Path -LiteralPath 'HKCU:\Control Panel\Desktop')) { New-Item -Path 'HKCU:\Control Panel\Desktop' -Force | Out-Null }; Set-ItemProperty -Path 'HKCU:\Control Panel\Desktop' -Name 'DragFullWindows' -Value "1" -Type String -Force
+if (-not (Test-Path -LiteralPath 'HKCU:\Control Panel\Desktop')) { New-Item -Path 'HKCU:\Control Panel\Desktop' -Force | Out-Null }; Set-ItemProperty -Path 'HKCU:\Control Panel\Desktop' -Name 'MenuShowDelay' -Value "400" -Type String -Force
+if (-not (Test-Path -LiteralPath 'HKCU:\Control Panel\Desktop\WindowMetrics')) { New-Item -Path 'HKCU:\Control Panel\Desktop\WindowMetrics' -Force | Out-Null }; Set-ItemProperty -Path 'HKCU:\Control Panel\Desktop\WindowMetrics' -Name 'MinAnimate' -Value "1" -Type String -Force
+if (-not (Test-Path -LiteralPath 'HKCU:\Control Panel\Keyboard')) { New-Item -Path 'HKCU:\Control Panel\Keyboard' -Force | Out-Null }; Set-ItemProperty -Path 'HKCU:\Control Panel\Keyboard' -Name 'KeyboardDelay' -Value "1" -Type DWord -Force
+if (-not (Test-Path -LiteralPath 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced')) { New-Item -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' -Force | Out-Null }; Set-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' -Name 'ListviewAlphaSelect' -Value "1" -Type DWord -Force
+if (-not (Test-Path -LiteralPath 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced')) { New-Item -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' -Force | Out-Null }; Set-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' -Name 'ListviewShadow' -Value "1" -Type DWord -Force
+if (-not (Test-Path -LiteralPath 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced')) { New-Item -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' -Force | Out-Null }; Set-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' -Name 'TaskbarAnimations' -Value "1" -Type DWord -Force
+if (-not (Test-Path -LiteralPath 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\VisualEffects')) { New-Item -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\VisualEffects' -Force | Out-Null }; Set-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\VisualEffects' -Name 'VisualFXSetting' -Value "1" -Type DWord -Force
+if (-not (Test-Path -LiteralPath 'HKCU:\Software\Microsoft\Windows\DWM')) { New-Item -Path 'HKCU:\Software\Microsoft\Windows\DWM' -Force | Out-Null }; Set-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\DWM' -Name 'EnableAeroPeek' -Value "1" -Type DWord -Force
+if (-not (Test-Path -LiteralPath 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced')) { New-Item -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' -Force | Out-Null }; Set-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' -Name 'TaskbarMn' -Value "1" -Type DWord -Force
+if (-not (Test-Path -LiteralPath 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced')) { New-Item -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' -Force | Out-Null }; Set-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' -Name 'ShowTaskViewButton' -Value "1" -Type DWord -Force
+if (-not (Test-Path -LiteralPath 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Search')) { New-Item -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Search' -Force | Out-Null }; Set-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Search' -Name 'SearchboxTaskbarMode' -Value "1" -Type DWord -Force
+Remove-ItemProperty -Path "HKCU:\Control Panel\Desktop" -Name "UserPreferencesMask"
+### END
+### TWEAK
+# NAME: Disable Reserved Storage [OnyxCore]
+# CAT: z__Advanced Tweaks - CAUTION
+# RISK: Safe
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: Disables Windows Reserved Storage (7-10 GB held for updates/temp files). Recommended only on small drives. Re-enable before major Windows feature updates to avoid installation failures.
+# DEDUPE: skip
+# APPLY
+DISM /Online /Set-ReservedStorageState /State:Disabled
+# REVERT
+DISM /Online /Set-ReservedStorageState /State:Enabled
+### END
+### TWEAK
+# NAME: Restore Point - Create [OnyxCore]
+# CAT: Essential Tweaks
+# RISK: Safe
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: Creates a restore point at runtime in case a revert is needed from OnyxCore modifications.
+# APPLY
+if (-not (Test-Path -LiteralPath 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\SystemRestore')) { New-Item -Path 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\SystemRestore' -Force | Out-Null }; Set-ItemProperty -Path 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\SystemRestore' -Name 'SystemRestorePointCreationFrequency' -Value "0" -Type DWord -Force
+
+      if (-not (Get-ComputerRestorePoint)) {
+          Enable-ComputerRestore -Drive $Env:SystemDrive
+      }
+
+      Checkpoint-Computer -Description "System Restore Point created by OnyxCore" -RestorePointType MODIFY_SETTINGS
+      Write-Host "System Restore Point Created Successfully" -ForegroundColor Green
+      
+# REVERT
+if (-not (Test-Path -LiteralPath 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\SystemRestore')) { New-Item -Path 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\SystemRestore' -Force | Out-Null }; Set-ItemProperty -Path 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\SystemRestore' -Name 'SystemRestorePointCreationFrequency' -Value "1440" -Type DWord -Force
+### END
+### TWEAK
+# NAME: End Task With Right Click - Enable [OnyxCore]
+# CAT: Essential Tweaks
+# RISK: Safe
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: Enables option to end task when right-clicking a program in the taskbar.
+# APPLY
+if (-not (Test-Path -LiteralPath 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced\TaskbarDeveloperSettings')) { New-Item -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced\TaskbarDeveloperSettings' -Force | Out-Null }; Set-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced\TaskbarDeveloperSettings' -Name 'TaskbarEndTask' -Value "1" -Type DWord -Force
+# REVERT
+Remove-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced\TaskbarDeveloperSettings' -Name 'TaskbarEndTask' -ErrorAction SilentlyContinue
+### END
+### TWEAK
+# NAME: Storage Sense - Disable [OnyxCore]
+# CAT: z__Advanced Tweaks - CAUTION
+# RISK: Safe
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: Storage Sense deletes temp files automatically.
+# DEDUPE: skip
+# APPLY
+if (-not (Test-Path -LiteralPath 'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\StorageSense\Parameters\StoragePolicy')) { New-Item -Path 'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\StorageSense\Parameters\StoragePolicy' -Force | Out-Null }; Set-ItemProperty -Path 'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\StorageSense\Parameters\StoragePolicy' -Name '01' -Value "0" -Type DWord -Force
+# REVERT
+if (-not (Test-Path -LiteralPath 'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\StorageSense\Parameters\StoragePolicy')) { New-Item -Path 'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\StorageSense\Parameters\StoragePolicy' -Force | Out-Null }; Set-ItemProperty -Path 'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\StorageSense\Parameters\StoragePolicy' -Name '01' -Value "1" -Type DWord -Force
+### END
+### TWEAK
+# NAME: Windows AI - Disable And Remove [OnyxCore]
+# CAT: z__Advanced Tweaks - CAUTION
+# RISK: Safe
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: Removes and disables all AI features/packages
+# DEDUPE: skip
+# APPLY
+if (-not (Test-Path -LiteralPath 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Explorer')) { New-Item -Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Explorer' -Force | Out-Null }; Set-ItemProperty -Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Explorer' -Name 'SettingsPageVisibility' -Value "hide:aicomponents" -Type String -Force
+if (-not (Test-Path -LiteralPath 'HKLM:\SOFTWARE\Policies\WindowsNotepad')) { New-Item -Path 'HKLM:\SOFTWARE\Policies\WindowsNotepad' -Force | Out-Null }; Set-ItemProperty -Path 'HKLM:\SOFTWARE\Policies\WindowsNotepad' -Name 'DisableAIFeatures' -Value "1" -Type DWord -Force
+
+      $Appx = (Get-AppxPackage MicrosoftWindows.Client.CoreAI).PackageFullName
+      $Sid = (Get-LocalUser $Env:UserName).Sid.Value
+
+      if (-not (Test-Path -LiteralPath "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Appx\AppxAllUserStore\EndOfLife\$Sid\$Appx")) { New-Item "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Appx\AppxAllUserStore\EndOfLife\$Sid\$Appx" -Force }
+
+      Get-AppxPackage -AllUsers "*Copilot*" | Remove-AppxPackage -AllUsers
+      winget uninstall -e --name "Copilot" --silent --force --accept-source-agreements 2>$null
+      Get-AppxPackage -AllUsers Microsoft.MicrosoftOfficeHub | Remove-AppxPackage -AllUsers
+
+      if ($Appx) {
+          Remove-AppxPackage $Appx
+      }
+
+      Set-Service -Name WSAIFabricSvc -StartupType Disabled
+      Disable-WindowsOptionalFeature -FeatureName Recall -Online -NoRestart
+
+      Write-Host "Windows AI Disabled"
+# REVERT
+Remove-ItemProperty -Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Explorer' -Name 'SettingsPageVisibility' -ErrorAction SilentlyContinue
+Remove-ItemProperty -Path 'HKLM:\SOFTWARE\Policies\WindowsNotepad' -Name 'DisableAIFeatures' -ErrorAction SilentlyContinue
+### END
+### TWEAK
+# NAME: Windows Platform Binary Table (WPBT) - Disable [OnyxCore]
+# CAT: Essential Tweaks
+# RISK: Safe
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: If enabled, WPBT allows your computer vendor to execute programs at boot time, such as anti-theft software, software drivers, as well as force install software without user consent. Poses potential security risk.
+# APPLY
+if (-not (Test-Path -LiteralPath 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager')) { New-Item -Path 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager' -Force | Out-Null }; Set-ItemProperty -Path 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager' -Name 'DisableWpbtExecution' -Value "1" -Type DWord -Force
+# REVERT
+Remove-ItemProperty -Path 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager' -Name 'DisableWpbtExecution' -ErrorAction SilentlyContinue
+### END
+### TWEAK
+# NAME: Prevent Device Companion Apps [OnyxCore]
+# CAT: Essential Tweaks
+# RISK: Safe
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: Prevents additional software from being installed when plugging in devices (e.g. Ads when plugging in a monitor). Poses potential security risk.
+# APPLY
+if (-not (Test-Path -LiteralPath 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\Device Metadata')) { New-Item -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\Device Metadata' -Force | Out-Null }; Set-ItemProperty -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\Device Metadata' -Name 'PreventDeviceMetadataFromNetwork' -Value "1" -Type DWord -Force
+# REVERT
+Remove-ItemProperty -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\Device Metadata' -Name 'PreventDeviceMetadataFromNetwork' -ErrorAction SilentlyContinue
+### END
+### TWEAK
+# NAME: Razer Software Auto-Install - Disable [OnyxCore]
+# CAT: z__Advanced Tweaks - CAUTION
+# RISK: Safe
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: Blocks ALL Razer Software installations. The hardware works fine without any software.
+# DEDUPE: skip
+# APPLY
+if (-not (Test-Path -LiteralPath 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\DriverSearching')) { New-Item -Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\DriverSearching' -Force | Out-Null }; Set-ItemProperty -Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\DriverSearching' -Name 'SearchOrderConfig' -Value "0" -Type DWord -Force
+if (-not (Test-Path -LiteralPath 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Device Installer')) { New-Item -Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Device Installer' -Force | Out-Null }; Set-ItemProperty -Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Device Installer' -Name 'DisableCoInstallers' -Value "1" -Type DWord -Force
+
+      $RazerPath = "$Env:SystemRoot\Installer\Razer"
+
+      if (Test-Path $RazerPath) {
+        Remove-Item $RazerPath\* -Recurse -Force
+      } else {
+        New-Item -Path $RazerPath -ItemType Directory
+      }
+# REVERT
+if (-not (Test-Path -LiteralPath 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\DriverSearching')) { New-Item -Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\DriverSearching' -Force | Out-Null }; Set-ItemProperty -Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\DriverSearching' -Name 'SearchOrderConfig' -Value "1" -Type DWord -Force
+if (-not (Test-Path -LiteralPath 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Device Installer')) { New-Item -Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Device Installer' -Force | Out-Null }; Set-ItemProperty -Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Device Installer' -Name 'DisableCoInstallers' -Value "0" -Type DWord -Force
+### END
+### TWEAK
+# NAME: Logitech Download Assistant Auto-Install - Disable [OnyxCore]
+# CAT: z__Advanced Tweaks - CAUTION
+# RISK: Safe
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: Blocks the Logi Download Assistant that Windows Update keeps reinstalling with Logitech device drivers. Logitech hardware keeps working without it.
+# DEDUPE: skip
+# APPLY
+Stop-Process -Name "logi_download_assistant" -Force -ErrorAction SilentlyContinue
+
+      $ProgramFiles64 = if ($Env:ProgramW6432) { $Env:ProgramW6432 } else { $Env:ProgramFiles }
+      $LogiPath = "$ProgramFiles64\LogiDownloadAssistant"
+
+      if (Test-Path $LogiPath) {
+        Remove-Item $LogiPath\* -Recurse -Force
+      } else {
+        New-Item -Path $LogiPath -ItemType Directory
+      }
+# REVERT
+$ProgramFiles64 = if ($Env:ProgramW6432) { $Env:ProgramW6432 } else { $Env:ProgramFiles }
+      $LogiPath = "$ProgramFiles64\LogiDownloadAssistant"
+
+      if (Test-Path $LogiPath) {
+      }
+### END
+### TWEAK
+# NAME: System Tray Notifications & Calendar - Disable [OnyxCore]
+# CAT: z__Advanced Tweaks - CAUTION
+# RISK: Safe
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: Disables all Notifications INCLUDING Calendar.
+# DEDUPE: skip
+# APPLY
+if (-not (Test-Path -LiteralPath 'HKCU:\Software\Policies\Microsoft\Windows\Explorer')) { New-Item -Path 'HKCU:\Software\Policies\Microsoft\Windows\Explorer' -Force | Out-Null }; Set-ItemProperty -Path 'HKCU:\Software\Policies\Microsoft\Windows\Explorer' -Name 'DisableNotificationCenter' -Value "1" -Type DWord -Force
+if (-not (Test-Path -LiteralPath 'HKCU:\Software\Microsoft\Windows\CurrentVersion\PushNotifications')) { New-Item -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\PushNotifications' -Force | Out-Null }; Set-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\PushNotifications' -Name 'ToastEnabled' -Value "0" -Type DWord -Force
+# REVERT
+Remove-ItemProperty -Path 'HKCU:\Software\Policies\Microsoft\Windows\Explorer' -Name 'DisableNotificationCenter' -ErrorAction SilentlyContinue
+if (-not (Test-Path -LiteralPath 'HKCU:\Software\Microsoft\Windows\CurrentVersion\PushNotifications')) { New-Item -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\PushNotifications' -Force | Out-Null }; Set-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\PushNotifications' -Name 'ToastEnabled' -Value "1" -Type DWord -Force
+### END
+### TWEAK
+# NAME: Adobe URL Block List - Enable [OnyxCore]
+# CAT: z__Advanced Tweaks - CAUTION
+# RISK: Safe
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: Reduces user interruptions by selectively blocking connections to Adobe's activation and telemetry servers. Credit: Ruddernation-Designs
+# DEDUPE: skip
+# APPLY
+$hostsUrl = Invoke-RestMethod -Uri https://github.com/Ruddernation-Designs/Adobe-URL-Block-List/raw/refs/heads/master/hosts
+      Add-Content -Path "$Env:SystemRoot\System32\drivers\etc\hosts" -Value $hostsUrl
+
+      ipconfig /flushdns
+      Write-Host 'Added Adobe url block list from host file'
+# REVERT
+Set-Content "$Env:SystemRoot\System32\drivers\etc\hosts" (
+          (Get-Content "$Env:SystemRoot\System32\drivers\etc\hosts") -join "`n" -replace '(?s)#New Ver.*', ''
+      )
+
+      ipconfig /flushdns
+      Write-Host 'Removed Adobe url block list from host file'
+### END
+### TWEAK
+# NAME: Right-Click Menu Previous Layout - Enable [OnyxCore]
+# CAT: z__Advanced Tweaks - CAUTION
+# RISK: Safe
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: Restores the classic context menu when right-clicking in File Explorer, replacing the simplified Windows 11 version.
+# DEDUPE: skip
+# APPLY
+if (-not (Test-Path -LiteralPath "HKCU:\\Software\\Classes\\CLSID\\{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}\\InprocServer32")) { New-Item -Path "HKCU:\\Software\\Classes\\CLSID\\{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}\\InprocServer32" -Force | Out-Null }
+# REVERT
+Remove-Item -Path "HKCU:\\Software\\Classes\\CLSID\\{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}" -Recurse -Force -ErrorAction SilentlyContinue
+### END
+### TWEAK
+# NAME: Disk Cleanup - Run [OnyxCore]
+# CAT: Essential Tweaks
+# RISK: Safe
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: Runs Disk Cleanup on the Windows system drive and removes old Windows Updates (runs in the background and can take 10-30 minutes).
+# APPLY
+
+      # both run as background processes: DISM /ResetBase can take many minutes and would freeze the window
+      Start-Process -FilePath "$env:SystemRoot\System32\cleanmgr.exe" -ArgumentList ('/d ' + $env:SystemDrive + ' /VERYLOWDISK') -ErrorAction SilentlyContinue
+      Start-Process -FilePath "$env:SystemRoot\System32\Dism.exe" -ArgumentList '/online /Cleanup-Image /StartComponentCleanup /ResetBase' -WindowStyle Hidden -ErrorAction Stop
+      Write-Output "Disk Cleanup and component cleanup started in the background - they can take 10-30 minutes."
+
+# REVERT
+### END
+### TWEAK
+# NAME: Temporary Files - Remove [OnyxCore]
+# CAT: Essential Tweaks
+# RISK: Safe
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: Erases TEMP Folders.
+# APPLY
+
+      # A temp folder always holds files something has open, including this run's own, and
+      # the job layer counts a logged error as a failed step
+      Remove-Item -Path "$Env:Temp\*" -Recurse -Force -ErrorAction SilentlyContinue
+      Remove-Item -Path "$Env:SystemRoot\Temp\*" -Recurse -Force -ErrorAction SilentlyContinue
+      
+# REVERT
+### END
+### TWEAK
+# NAME: IPv6 - Set IPv4 as Preferred [OnyxCore]
+# CAT: z__Advanced Tweaks - CAUTION
+# RISK: Safe
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: Setting the IPv4 preference can have latency and security benefits on private networks where IPv6 is not configured.
+# DEDUPE: skip
+# APPLY
+if (-not (Test-Path -LiteralPath 'HKLM:\SYSTEM\CurrentControlSet\Services\Tcpip6\Parameters')) { New-Item -Path 'HKLM:\SYSTEM\CurrentControlSet\Services\Tcpip6\Parameters' -Force | Out-Null }; Set-ItemProperty -Path 'HKLM:\SYSTEM\CurrentControlSet\Services\Tcpip6\Parameters' -Name 'DisabledComponents' -Value "32" -Type DWord -Force
+# REVERT
+if (-not (Test-Path -LiteralPath 'HKLM:\SYSTEM\CurrentControlSet\Services\Tcpip6\Parameters')) { New-Item -Path 'HKLM:\SYSTEM\CurrentControlSet\Services\Tcpip6\Parameters' -Force | Out-Null }; Set-ItemProperty -Path 'HKLM:\SYSTEM\CurrentControlSet\Services\Tcpip6\Parameters' -Name 'DisabledComponents' -Value "0" -Type DWord -Force
+### END
+### TWEAK
+# NAME: Teredo - Disable [OnyxCore]
+# CAT: z__Advanced Tweaks - CAUTION
+# RISK: Safe
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: Teredo network tunneling is an IPv6 feature that can cause additional latency, but may cause problems with some games.
+# DEDUPE: skip
+# APPLY
+if (-not (Test-Path -LiteralPath 'HKLM:\SYSTEM\CurrentControlSet\Services\Tcpip6\Parameters')) { New-Item -Path 'HKLM:\SYSTEM\CurrentControlSet\Services\Tcpip6\Parameters' -Force | Out-Null }; Set-ItemProperty -Path 'HKLM:\SYSTEM\CurrentControlSet\Services\Tcpip6\Parameters' -Name 'DisabledComponents' -Value "1" -Type DWord -Force
+netsh interface teredo set state disabled
+# REVERT
+if (-not (Test-Path -LiteralPath 'HKLM:\SYSTEM\CurrentControlSet\Services\Tcpip6\Parameters')) { New-Item -Path 'HKLM:\SYSTEM\CurrentControlSet\Services\Tcpip6\Parameters' -Force | Out-Null }; Set-ItemProperty -Path 'HKLM:\SYSTEM\CurrentControlSet\Services\Tcpip6\Parameters' -Name 'DisabledComponents' -Value "0" -Type DWord -Force
+netsh interface teredo set state default
+### END
+### TWEAK
+# NAME: IPv6 - Disable [OnyxCore]
+# CAT: z__Advanced Tweaks - CAUTION
+# RISK: Safe
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: Disables IPv6.
+# DEDUPE: skip
+# APPLY
+if (-not (Test-Path -LiteralPath 'HKLM:\SYSTEM\CurrentControlSet\Services\Tcpip6\Parameters')) { New-Item -Path 'HKLM:\SYSTEM\CurrentControlSet\Services\Tcpip6\Parameters' -Force | Out-Null }; Set-ItemProperty -Path 'HKLM:\SYSTEM\CurrentControlSet\Services\Tcpip6\Parameters' -Name 'DisabledComponents' -Value "255" -Type DWord -Force
+Disable-NetAdapterBinding -Name * -ComponentID ms_tcpip6
+# REVERT
+if (-not (Test-Path -LiteralPath 'HKLM:\SYSTEM\CurrentControlSet\Services\Tcpip6\Parameters')) { New-Item -Path 'HKLM:\SYSTEM\CurrentControlSet\Services\Tcpip6\Parameters' -Force | Out-Null }; Set-ItemProperty -Path 'HKLM:\SYSTEM\CurrentControlSet\Services\Tcpip6\Parameters' -Name 'DisabledComponents' -Value "0" -Type DWord -Force
+Enable-NetAdapterBinding -Name * -ComponentID ms_tcpip6
+### END
+### TWEAK
+# NAME: Background Apps - Disable [OnyxCore]
+# CAT: z__Advanced Tweaks - CAUTION
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: Disables all Microsoft Store apps from running in the background, which has to be done individually since Windows 11.
+# DEDUPE: skip
+# APPLY
+if (-not (Test-Path -LiteralPath 'HKCU:\Software\Microsoft\Windows\CurrentVersion\BackgroundAccessApplications')) { New-Item -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\BackgroundAccessApplications' -Force | Out-Null }; Set-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\BackgroundAccessApplications' -Name 'GlobalUserDisabled' -Value "1" -Type DWord -Force
+# REVERT
+if (-not (Test-Path -LiteralPath 'HKCU:\Software\Microsoft\Windows\CurrentVersion\BackgroundAccessApplications')) { New-Item -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\BackgroundAccessApplications' -Force | Out-Null }; Set-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\BackgroundAccessApplications' -Name 'GlobalUserDisabled' -Value "0" -Type DWord -Force
+### END
+### TWEAK
+# NAME: File Explorer Automatic Folder Discovery - Disable [OnyxCore]
+# CAT: Essential Tweaks
+# RISK: Safe
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: Windows Explorer automatically tries to guess the type of the folder based on its contents, slowing down the browsing experience. WARNING! Will disable File Explorer grouping.
+# APPLY
+
+      # Previously detected folders
+      $bags = "HKCU:\Software\Classes\Local Settings\Software\Microsoft\Windows\Shell\Bags"
+
+      # Folder types lookup table
+      $bagMRU = "HKCU:\Software\Classes\Local Settings\Software\Microsoft\Windows\Shell\BagMRU"
+
+      # Flush Explorer view database
+      Remove-Item -Path $bags -Recurse -Force -ErrorAction SilentlyContinue
+      Write-Host "Removed $bags"
+
+      Remove-Item -Path $bagMRU -Recurse -Force -ErrorAction SilentlyContinue
+      Write-Host "Removed $bagMRU"
+
+      # Every folder
+      $allFolders = "HKCU:\Software\Classes\Local Settings\Software\Microsoft\Windows\Shell\Bags\AllFolders\Shell"
+
+      if (!(Test-Path $allFolders)) {
+        New-Item -Path $allFolders -Force
+        Write-Host "Created $allFolders"
+      }
+
+      # Generic view
+      New-ItemProperty -Path $allFolders -Name "FolderType" -Value "NotSpecified" -PropertyType String -Force
+      Write-Host "Set FolderType to NotSpecified"
+
+      Write-Host Please sign out and back in, or restart your computer to apply the changes!
+      
+# REVERT
+
+      # Previously detected folders
+      $bags = "HKCU:\Software\Classes\Local Settings\Software\Microsoft\Windows\Shell\Bags"
+
+      # Folder types lookup table
+      $bagMRU = "HKCU:\Software\Classes\Local Settings\Software\Microsoft\Windows\Shell\BagMRU"
+
+      # Flush Explorer view database
+      Remove-Item -Path $bags -Recurse -Force -ErrorAction SilentlyContinue
+      Write-Host "Removed $bags"
+
+      Remove-Item -Path $bagMRU -Recurse -Force -ErrorAction SilentlyContinue
+      Write-Host "Removed $bagMRU"
+
+      Write-Host Please sign out and back in, or restart your computer to apply the changes!
+      
+### END
+### TWEAK
+# NAME: BSoD Verbose Mode [OnyxCore]
+# CAT: Customize Preferences
+# RISK: Safe
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: Gives more information when you blue screen.
+# DEDUPE: skip
+# APPLY
+if (-not (Test-Path -LiteralPath 'HKLM:\SYSTEM\CurrentControlSet\Control\CrashControl')) { New-Item -Path 'HKLM:\SYSTEM\CurrentControlSet\Control\CrashControl' -Force | Out-Null }; Set-ItemProperty -Path 'HKLM:\SYSTEM\CurrentControlSet\Control\CrashControl' -Name 'DisplayParameters' -Value "1" -Type DWord -Force
+if (-not (Test-Path -LiteralPath 'HKLM:\SYSTEM\CurrentControlSet\Control\CrashControl')) { New-Item -Path 'HKLM:\SYSTEM\CurrentControlSet\Control\CrashControl' -Force | Out-Null }; Set-ItemProperty -Path 'HKLM:\SYSTEM\CurrentControlSet\Control\CrashControl' -Name 'DisableEmoticon' -Value "1" -Type DWord -Force
+# REVERT
+if (-not (Test-Path -LiteralPath 'HKLM:\SYSTEM\CurrentControlSet\Control\CrashControl')) { New-Item -Path 'HKLM:\SYSTEM\CurrentControlSet\Control\CrashControl' -Force | Out-Null }; Set-ItemProperty -Path 'HKLM:\SYSTEM\CurrentControlSet\Control\CrashControl' -Name 'DisplayParameters' -Value "0" -Type DWord -Force
+if (-not (Test-Path -LiteralPath 'HKLM:\SYSTEM\CurrentControlSet\Control\CrashControl')) { New-Item -Path 'HKLM:\SYSTEM\CurrentControlSet\Control\CrashControl' -Force | Out-Null }; Set-ItemProperty -Path 'HKLM:\SYSTEM\CurrentControlSet\Control\CrashControl' -Name 'DisableEmoticon' -Value "0" -Type DWord -Force
+### END
+### TWEAK
+# NAME: System Tray Battery Percentage [OnyxCore]
+# CAT: Customize Preferences
+# RISK: Safe
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: Shows numeric battery percentage next to the battery icon in the system tray.
+# DEDUPE: skip
+# APPLY
+if (-not (Test-Path -LiteralPath 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced')) { New-Item -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' -Force | Out-Null }; Set-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' -Name 'IsBatteryPercentageEnabled' -Value "1" -Type DWord -Force
+# REVERT
+Remove-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' -Name 'IsBatteryPercentageEnabled' -ErrorAction SilentlyContinue
+### END
+### TWEAK
+# NAME: Dark Theme for Windows [OnyxCore]
+# CAT: Customize Preferences
+# RISK: Safe
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: Dark Mode for the system and applications.
+# DEDUPE: skip
+# APPLY
+if (-not (Test-Path -LiteralPath 'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Themes\Personalize')) { New-Item -Path 'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Themes\Personalize' -Force | Out-Null }; Set-ItemProperty -Path 'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Themes\Personalize' -Name 'AppsUseLightTheme' -Value "0" -Type DWord -Force
+if (-not (Test-Path -LiteralPath 'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Themes\Personalize')) { New-Item -Path 'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Themes\Personalize' -Force | Out-Null }; Set-ItemProperty -Path 'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Themes\Personalize' -Name 'SystemUsesLightTheme' -Value "0" -Type DWord -Force
+
+      Invoke-WinUtilExplorerUpdate
+      if ($sync.ThemeButton.Content -eq [char]0xF08C) {
+        Invoke-WinutilThemeChange -theme "Auto"
+      }
+# REVERT
+if (-not (Test-Path -LiteralPath 'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Themes\Personalize')) { New-Item -Path 'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Themes\Personalize' -Force | Out-Null }; Set-ItemProperty -Path 'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Themes\Personalize' -Name 'AppsUseLightTheme' -Value "1" -Type DWord -Force
+if (-not (Test-Path -LiteralPath 'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Themes\Personalize')) { New-Item -Path 'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Themes\Personalize' -Force | Out-Null }; Set-ItemProperty -Path 'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Themes\Personalize' -Name 'SystemUsesLightTheme' -Value "1" -Type DWord -Force
+
+      Invoke-WinUtilExplorerUpdate
+      if ($sync.ThemeButton.Content -eq [char]0xF08C) {
+        Invoke-WinutilThemeChange -theme "Auto"
+      }
+### END
+### TWEAK
+# NAME: File Explorer File Extensions [OnyxCore]
+# CAT: Customize Preferences
+# RISK: Safe
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: Shows .file extensions in Explorer (.exe, .png, etc.)
+# DEDUPE: skip
+# APPLY
+if (-not (Test-Path -LiteralPath 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced')) { New-Item -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' -Force | Out-Null }; Set-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' -Name 'HideFileExt' -Value "0" -Type DWord -Force
+
+      Invoke-WinUtilExplorerUpdate -action "restart"
+# REVERT
+if (-not (Test-Path -LiteralPath 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced')) { New-Item -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' -Force | Out-Null }; Set-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' -Name 'HideFileExt' -Value "1" -Type DWord -Force
+
+      Invoke-WinUtilExplorerUpdate -action "restart"
+### END
+### TWEAK
+# NAME: File Explorer Hidden Files [OnyxCore]
+# CAT: Customize Preferences
+# RISK: Safe
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: Reveals hidden files in Explorer.
+# DEDUPE: skip
+# APPLY
+if (-not (Test-Path -LiteralPath 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced')) { New-Item -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' -Force | Out-Null }; Set-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' -Name 'Hidden' -Value "1" -Type DWord -Force
+
+      Invoke-WinUtilExplorerUpdate -action "restart"
+# REVERT
+if (-not (Test-Path -LiteralPath 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced')) { New-Item -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' -Force | Out-Null }; Set-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' -Name 'Hidden' -Value "0" -Type DWord -Force
+
+      Invoke-WinUtilExplorerUpdate -action "restart"
+### END
+### TWEAK
+# NAME: Logon Verbose Mode [OnyxCore]
+# CAT: Customize Preferences
+# RISK: Safe
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: Show detailed messages during startup/shutdown.
+# DEDUPE: skip
+# APPLY
+if (-not (Test-Path -LiteralPath 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System')) { New-Item -Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System' -Force | Out-Null }; Set-ItemProperty -Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System' -Name 'VerboseStatus' -Value "1" -Type DWord -Force
+# REVERT
+if (-not (Test-Path -LiteralPath 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System')) { New-Item -Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System' -Force | Out-Null }; Set-ItemProperty -Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System' -Name 'VerboseStatus' -Value "0" -Type DWord -Force
+### END
+### TWEAK
+# NAME: Microsoft Outlook New Version [OnyxCore]
+# CAT: Customize Preferences
+# RISK: Safe
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: This will ensure the new Outlook application is used.
+# DEDUPE: skip
+# APPLY
+if (-not (Test-Path -LiteralPath 'HKCU:\SOFTWARE\Microsoft\Office\16.0\Outlook\Preferences')) { New-Item -Path 'HKCU:\SOFTWARE\Microsoft\Office\16.0\Outlook\Preferences' -Force | Out-Null }; Set-ItemProperty -Path 'HKCU:\SOFTWARE\Microsoft\Office\16.0\Outlook\Preferences' -Name 'UseNewOutlook' -Value "1" -Type DWord -Force
+if (-not (Test-Path -LiteralPath 'HKCU:\Software\Microsoft\Office\16.0\Outlook\Options\General')) { New-Item -Path 'HKCU:\Software\Microsoft\Office\16.0\Outlook\Options\General' -Force | Out-Null }; Set-ItemProperty -Path 'HKCU:\Software\Microsoft\Office\16.0\Outlook\Options\General' -Name 'HideNewOutlookToggle' -Value "0" -Type DWord -Force
+if (-not (Test-Path -LiteralPath 'HKCU:\Software\Policies\Microsoft\Office\16.0\Outlook\Options\General')) { New-Item -Path 'HKCU:\Software\Policies\Microsoft\Office\16.0\Outlook\Options\General' -Force | Out-Null }; Set-ItemProperty -Path 'HKCU:\Software\Policies\Microsoft\Office\16.0\Outlook\Options\General' -Name 'DoNewOutlookAutoMigration' -Value "0" -Type DWord -Force
+if (-not (Test-Path -LiteralPath 'HKCU:\Software\Policies\Microsoft\Office\16.0\Outlook\Preferences')) { New-Item -Path 'HKCU:\Software\Policies\Microsoft\Office\16.0\Outlook\Preferences' -Force | Out-Null }; Set-ItemProperty -Path 'HKCU:\Software\Policies\Microsoft\Office\16.0\Outlook\Preferences' -Name 'NewOutlookMigrationUserSetting' -Value "0" -Type DWord -Force
+# REVERT
+if (-not (Test-Path -LiteralPath 'HKCU:\SOFTWARE\Microsoft\Office\16.0\Outlook\Preferences')) { New-Item -Path 'HKCU:\SOFTWARE\Microsoft\Office\16.0\Outlook\Preferences' -Force | Out-Null }; Set-ItemProperty -Path 'HKCU:\SOFTWARE\Microsoft\Office\16.0\Outlook\Preferences' -Name 'UseNewOutlook' -Value "0" -Type DWord -Force
+if (-not (Test-Path -LiteralPath 'HKCU:\Software\Microsoft\Office\16.0\Outlook\Options\General')) { New-Item -Path 'HKCU:\Software\Microsoft\Office\16.0\Outlook\Options\General' -Force | Out-Null }; Set-ItemProperty -Path 'HKCU:\Software\Microsoft\Office\16.0\Outlook\Options\General' -Name 'HideNewOutlookToggle' -Value "1" -Type DWord -Force
+if (-not (Test-Path -LiteralPath 'HKCU:\Software\Policies\Microsoft\Office\16.0\Outlook\Options\General')) { New-Item -Path 'HKCU:\Software\Policies\Microsoft\Office\16.0\Outlook\Options\General' -Force | Out-Null }; Set-ItemProperty -Path 'HKCU:\Software\Policies\Microsoft\Office\16.0\Outlook\Options\General' -Name 'DoNewOutlookAutoMigration' -Value "0" -Type DWord -Force
+Remove-ItemProperty -Path 'HKCU:\Software\Policies\Microsoft\Office\16.0\Outlook\Preferences' -Name 'NewOutlookMigrationUserSetting' -ErrorAction SilentlyContinue
+### END
+### TWEAK
+# NAME: Scrollbars Always Visible [OnyxCore]
+# CAT: Customize Preferences
+# RISK: Safe
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: If enabled, scrollbars will always be visible. If disabled, Windows will automatically hide scrollbars when not in use.
+# DEDUPE: skip
+# APPLY
+if (-not (Test-Path -LiteralPath 'HKCU:\Control Panel\Accessibility')) { New-Item -Path 'HKCU:\Control Panel\Accessibility' -Force | Out-Null }; Set-ItemProperty -Path 'HKCU:\Control Panel\Accessibility' -Name 'DynamicScrollbars' -Value "0" -Type DWord -Force
+# REVERT
+if (-not (Test-Path -LiteralPath 'HKCU:\Control Panel\Accessibility')) { New-Item -Path 'HKCU:\Control Panel\Accessibility' -Force | Out-Null }; Set-ItemProperty -Path 'HKCU:\Control Panel\Accessibility' -Name 'DynamicScrollbars' -Value "1" -Type DWord -Force
+### END
+### TWEAK
+# NAME: Multiplane Overlay [OnyxCore]
+# CAT: Customize Preferences
+# RISK: Safe
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: Multiplane Overlay composes multiple image layers, which can sometimes cause issues with graphics cards. Changes to this preference are applied immediately.
+# DEDUPE: skip
+# APPLY
+if (-not (Test-Path -LiteralPath 'HKLM:\SOFTWARE\Microsoft\Windows\Dwm')) { New-Item -Path 'HKLM:\SOFTWARE\Microsoft\Windows\Dwm' -Force | Out-Null }; Set-ItemProperty -Path 'HKLM:\SOFTWARE\Microsoft\Windows\Dwm' -Name 'OverlayTestMode' -Value "" -Type DWord -Force
+if (-not (Test-Path -LiteralPath 'HKLM:\SYSTEM\CurrentControlSet\Control\GraphicsDrivers')) { New-Item -Path 'HKLM:\SYSTEM\CurrentControlSet\Control\GraphicsDrivers' -Force | Out-Null }; Set-ItemProperty -Path 'HKLM:\SYSTEM\CurrentControlSet\Control\GraphicsDrivers' -Name 'DisableOverlays' -Value "" -Type DWord -Force
+# REVERT
+### END
+### TWEAK
+# NAME: Mouse Acceleration [OnyxCore]
+# CAT: Customize Preferences
+# RISK: Safe
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: Makes it so Cursor movement is affected by the speed of your physical mouse movements.
+# DEDUPE: skip
+# APPLY
+if (-not (Test-Path -LiteralPath 'HKCU:\Control Panel\Mouse')) { New-Item -Path 'HKCU:\Control Panel\Mouse' -Force | Out-Null }; Set-ItemProperty -Path 'HKCU:\Control Panel\Mouse' -Name 'MouseSpeed' -Value "1" -Type DWord -Force
+if (-not (Test-Path -LiteralPath 'HKCU:\Control Panel\Mouse')) { New-Item -Path 'HKCU:\Control Panel\Mouse' -Force | Out-Null }; Set-ItemProperty -Path 'HKCU:\Control Panel\Mouse' -Name 'MouseThreshold1' -Value "6" -Type DWord -Force
+if (-not (Test-Path -LiteralPath 'HKCU:\Control Panel\Mouse')) { New-Item -Path 'HKCU:\Control Panel\Mouse' -Force | Out-Null }; Set-ItemProperty -Path 'HKCU:\Control Panel\Mouse' -Name 'MouseThreshold2' -Value "10" -Type DWord -Force
+# REVERT
+if (-not (Test-Path -LiteralPath 'HKCU:\Control Panel\Mouse')) { New-Item -Path 'HKCU:\Control Panel\Mouse' -Force | Out-Null }; Set-ItemProperty -Path 'HKCU:\Control Panel\Mouse' -Name 'MouseSpeed' -Value "0" -Type DWord -Force
+if (-not (Test-Path -LiteralPath 'HKCU:\Control Panel\Mouse')) { New-Item -Path 'HKCU:\Control Panel\Mouse' -Force | Out-Null }; Set-ItemProperty -Path 'HKCU:\Control Panel\Mouse' -Name 'MouseThreshold1' -Value "0" -Type DWord -Force
+if (-not (Test-Path -LiteralPath 'HKCU:\Control Panel\Mouse')) { New-Item -Path 'HKCU:\Control Panel\Mouse' -Force | Out-Null }; Set-ItemProperty -Path 'HKCU:\Control Panel\Mouse' -Name 'MouseThreshold2' -Value "0" -Type DWord -Force
+### END
+### TWEAK
+# NAME: Num Lock on Startup [OnyxCore]
+# CAT: Customize Preferences
+# RISK: Safe
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: Toggle the Num Lock key state when your computer starts.
+# DEDUPE: skip
+# APPLY
+if (-not (Test-Path -LiteralPath 'HKU:\.Default\Control Panel\Keyboard')) { New-Item -Path 'HKU:\.Default\Control Panel\Keyboard' -Force | Out-Null }; Set-ItemProperty -Path 'HKU:\.Default\Control Panel\Keyboard' -Name 'InitialKeyboardIndicators' -Value "2" -Type String -Force
+if (-not (Test-Path -LiteralPath 'HKCU:\Control Panel\Keyboard')) { New-Item -Path 'HKCU:\Control Panel\Keyboard' -Force | Out-Null }; Set-ItemProperty -Path 'HKCU:\Control Panel\Keyboard' -Name 'InitialKeyboardIndicators' -Value "2" -Type String -Force
+# REVERT
+if (-not (Test-Path -LiteralPath 'HKU:\.Default\Control Panel\Keyboard')) { New-Item -Path 'HKU:\.Default\Control Panel\Keyboard' -Force | Out-Null }; Set-ItemProperty -Path 'HKU:\.Default\Control Panel\Keyboard' -Name 'InitialKeyboardIndicators' -Value "0" -Type String -Force
+if (-not (Test-Path -LiteralPath 'HKCU:\Control Panel\Keyboard')) { New-Item -Path 'HKCU:\Control Panel\Keyboard' -Force | Out-Null }; Set-ItemProperty -Path 'HKCU:\Control Panel\Keyboard' -Name 'InitialKeyboardIndicators' -Value "0" -Type String -Force
+### END
+### TWEAK
+# NAME: Window Snapping [OnyxCore]
+# CAT: Customize Preferences
+# RISK: Safe
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: Toggles the window snapping feature when dragging windows.
+# DEDUPE: skip
+# APPLY
+if (-not (Test-Path -LiteralPath 'HKCU:\Control Panel\Desktop')) { New-Item -Path 'HKCU:\Control Panel\Desktop' -Force | Out-Null }; Set-ItemProperty -Path 'HKCU:\Control Panel\Desktop' -Name 'WindowArrangementActive' -Value "1" -Type String -Force
+# REVERT
+if (-not (Test-Path -LiteralPath 'HKCU:\Control Panel\Desktop')) { New-Item -Path 'HKCU:\Control Panel\Desktop' -Force | Out-Null }; Set-ItemProperty -Path 'HKCU:\Control Panel\Desktop' -Name 'WindowArrangementActive' -Value "0" -Type String -Force
+### END
+### TWEAK
+# NAME: S0 Sleep Network Connectivity [OnyxCore]
+# CAT: Customize Preferences
+# RISK: Safe
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: Toggles network connectivity during S0 Sleep which is low power idle in modern laptops.
+# DEDUPE: skip
+# APPLY
+if (-not (Test-Path -LiteralPath 'HKCU:\SOFTWARE\Policies\Microsoft\Power\PowerSettings\f15576e8-98b7-4186-b944-eafa664402d9')) { New-Item -Path 'HKCU:\SOFTWARE\Policies\Microsoft\Power\PowerSettings\f15576e8-98b7-4186-b944-eafa664402d9' -Force | Out-Null }; Set-ItemProperty -Path 'HKCU:\SOFTWARE\Policies\Microsoft\Power\PowerSettings\f15576e8-98b7-4186-b944-eafa664402d9' -Name 'ACSettingIndex' -Value "1" -Type DWord -Force
+# REVERT
+if (-not (Test-Path -LiteralPath 'HKCU:\SOFTWARE\Policies\Microsoft\Power\PowerSettings\f15576e8-98b7-4186-b944-eafa664402d9')) { New-Item -Path 'HKCU:\SOFTWARE\Policies\Microsoft\Power\PowerSettings\f15576e8-98b7-4186-b944-eafa664402d9' -Force | Out-Null }; Set-ItemProperty -Path 'HKCU:\SOFTWARE\Policies\Microsoft\Power\PowerSettings\f15576e8-98b7-4186-b944-eafa664402d9' -Name 'ACSettingIndex' -Value "0" -Type DWord -Force
+### END
+### TWEAK
+# NAME: S3 Sleep [OnyxCore]
+# CAT: Customize Preferences
+# RISK: Safe
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: Toggles between Modern Standby and S3 Sleep, which cuts off power to the CPU while continuing to refresh the memory.
+# DEDUPE: skip
+# APPLY
+if (-not (Test-Path -LiteralPath 'HKLM:\SYSTEM\CurrentControlSet\Control\Power')) { New-Item -Path 'HKLM:\SYSTEM\CurrentControlSet\Control\Power' -Force | Out-Null }; Set-ItemProperty -Path 'HKLM:\SYSTEM\CurrentControlSet\Control\Power' -Name 'PlatformAoAcOverride' -Value "0" -Type DWord -Force
+# REVERT
+Remove-ItemProperty -Path 'HKLM:\SYSTEM\CurrentControlSet\Control\Power' -Name 'PlatformAoAcOverride' -ErrorAction SilentlyContinue
+### END
+### TWEAK
+# NAME: Settings Home Page [OnyxCore]
+# CAT: Customize Preferences
+# RISK: Safe
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: Toggles the Home Page in the Windows Settings app.
+# DEDUPE: skip
+# APPLY
+if (-not (Test-Path -LiteralPath 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Policies\Explorer')) { New-Item -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Policies\Explorer' -Force | Out-Null }; Set-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Policies\Explorer' -Name 'SettingsPageVisibility' -Value "show:home" -Type String -Force
+# REVERT
+if (-not (Test-Path -LiteralPath 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Policies\Explorer')) { New-Item -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Policies\Explorer' -Force | Out-Null }; Set-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Policies\Explorer' -Name 'SettingsPageVisibility' -Value "hide:home" -Type String -Force
+### END
+### TWEAK
+# NAME: Start Menu Bing Search [OnyxCore]
+# CAT: Customize Preferences
+# RISK: Safe
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: Toggles Bing web search results in Windows Search.
+# DEDUPE: skip
+# APPLY
+if (-not (Test-Path -LiteralPath 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Search')) { New-Item -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Search' -Force | Out-Null }; Set-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Search' -Name 'BingSearchEnabled' -Value "1" -Type DWord -Force
+# REVERT
+if (-not (Test-Path -LiteralPath 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Search')) { New-Item -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Search' -Force | Out-Null }; Set-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Search' -Name 'BingSearchEnabled' -Value "0" -Type DWord -Force
+### END
+### TWEAK
+# NAME: Logon Screen Acrylic Blur [OnyxCore]
+# CAT: Customize Preferences
+# RISK: Safe
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: Toggles the acrylic blur effect on login screen background.
+# DEDUPE: skip
+# APPLY
+if (-not (Test-Path -LiteralPath 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\System')) { New-Item -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\System' -Force | Out-Null }; Set-ItemProperty -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\System' -Name 'DisableAcrylicBackgroundOnLogon' -Value "0" -Type DWord -Force
+# REVERT
+if (-not (Test-Path -LiteralPath 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\System')) { New-Item -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\System' -Force | Out-Null }; Set-ItemProperty -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\System' -Name 'DisableAcrylicBackgroundOnLogon' -Value "1" -Type DWord -Force
+### END
+### TWEAK
+# NAME: Lock Screen - Disable [OnyxCore]
+# CAT: Customize Preferences
+# RISK: Safe
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: Skips the lock screen entirely and goes directly to the sign-in screen on boot and wake.
+# DEDUPE: skip
+# APPLY
+if (-not (Test-Path -LiteralPath 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\Personalization')) { New-Item -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\Personalization' -Force | Out-Null }; Set-ItemProperty -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\Personalization' -Name 'NoLockScreen' -Value "1" -Type DWord -Force
+# REVERT
+Remove-ItemProperty -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\Personalization' -Name 'NoLockScreen' -ErrorAction SilentlyContinue
+### END
+### TWEAK
+# NAME: Start Menu Recommendations [OnyxCore]
+# CAT: Customize Preferences
+# RISK: Safe
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: Toggles the recommendations section in the Start Menu. WARNING: This will also disable Windows Spotlight on your Lock Screen as a side effect.
+# DEDUPE: skip
+# APPLY
+if (-not (Test-Path -LiteralPath 'HKLM:\SOFTWARE\Microsoft\PolicyManager\current\device\Start')) { New-Item -Path 'HKLM:\SOFTWARE\Microsoft\PolicyManager\current\device\Start' -Force | Out-Null }; Set-ItemProperty -Path 'HKLM:\SOFTWARE\Microsoft\PolicyManager\current\device\Start' -Name 'HideRecommendedSection' -Value "0" -Type DWord -Force
+if (-not (Test-Path -LiteralPath 'HKLM:\SOFTWARE\Microsoft\PolicyManager\current\device\Education')) { New-Item -Path 'HKLM:\SOFTWARE\Microsoft\PolicyManager\current\device\Education' -Force | Out-Null }; Set-ItemProperty -Path 'HKLM:\SOFTWARE\Microsoft\PolicyManager\current\device\Education' -Name 'IsEducationEnvironment' -Value "0" -Type DWord -Force
+if (-not (Test-Path -LiteralPath 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\Explorer')) { New-Item -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\Explorer' -Force | Out-Null }; Set-ItemProperty -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\Explorer' -Name 'HideRecommendedSection' -Value "0" -Type DWord -Force
+
+      Invoke-WinUtilExplorerUpdate -action "restart"
+# REVERT
+if (-not (Test-Path -LiteralPath 'HKLM:\SOFTWARE\Microsoft\PolicyManager\current\device\Start')) { New-Item -Path 'HKLM:\SOFTWARE\Microsoft\PolicyManager\current\device\Start' -Force | Out-Null }; Set-ItemProperty -Path 'HKLM:\SOFTWARE\Microsoft\PolicyManager\current\device\Start' -Name 'HideRecommendedSection' -Value "1" -Type DWord -Force
+if (-not (Test-Path -LiteralPath 'HKLM:\SOFTWARE\Microsoft\PolicyManager\current\device\Education')) { New-Item -Path 'HKLM:\SOFTWARE\Microsoft\PolicyManager\current\device\Education' -Force | Out-Null }; Set-ItemProperty -Path 'HKLM:\SOFTWARE\Microsoft\PolicyManager\current\device\Education' -Name 'IsEducationEnvironment' -Value "1" -Type DWord -Force
+if (-not (Test-Path -LiteralPath 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\Explorer')) { New-Item -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\Explorer' -Force | Out-Null }; Set-ItemProperty -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\Explorer' -Name 'HideRecommendedSection' -Value "1" -Type DWord -Force
+
+      Invoke-WinUtilExplorerUpdate -action "restart"
+### END
+### TWEAK
+# NAME: Sticky Keys [OnyxCore]
+# CAT: Customize Preferences
+# RISK: Safe
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: Toggles the Sticky Keys, which activate when clicking shift rapidly.
+# DEDUPE: skip
+# APPLY
+if (-not (Test-Path -LiteralPath 'HKCU:\Control Panel\Accessibility\StickyKeys')) { New-Item -Path 'HKCU:\Control Panel\Accessibility\StickyKeys' -Force | Out-Null }; Set-ItemProperty -Path 'HKCU:\Control Panel\Accessibility\StickyKeys' -Name 'Flags' -Value "506" -Type DWord -Force
+# REVERT
+if (-not (Test-Path -LiteralPath 'HKCU:\Control Panel\Accessibility\StickyKeys')) { New-Item -Path 'HKCU:\Control Panel\Accessibility\StickyKeys' -Force | Out-Null }; Set-ItemProperty -Path 'HKCU:\Control Panel\Accessibility\StickyKeys' -Name 'Flags' -Value "58" -Type DWord -Force
+### END
+### TWEAK
+# NAME: Taskbar Centered Icons [OnyxCore]
+# CAT: Customize Preferences
+# RISK: Safe
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: Toggles the Taskbar alignment either to the left or center.
+# DEDUPE: skip
+# APPLY
+if (-not (Test-Path -LiteralPath 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced')) { New-Item -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' -Force | Out-Null }; Set-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' -Name 'TaskbarAl' -Value "1" -Type DWord -Force
+
+      Invoke-WinUtilExplorerUpdate -action "restart"
+# REVERT
+if (-not (Test-Path -LiteralPath 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced')) { New-Item -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' -Force | Out-Null }; Set-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' -Name 'TaskbarAl' -Value "0" -Type DWord -Force
+
+      Invoke-WinUtilExplorerUpdate -action "restart"
+### END
+### TWEAK
+# NAME: Taskbar Search Icon [OnyxCore]
+# CAT: Customize Preferences
+# RISK: Safe
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: Toggles the Search Button on the Taskbar.
+# DEDUPE: skip
+# APPLY
+if (-not (Test-Path -LiteralPath 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Search')) { New-Item -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Search' -Force | Out-Null }; Set-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Search' -Name 'SearchboxTaskbarMode' -Value "1" -Type DWord -Force
+# REVERT
+if (-not (Test-Path -LiteralPath 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Search')) { New-Item -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Search' -Force | Out-Null }; Set-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Search' -Name 'SearchboxTaskbarMode' -Value "0" -Type DWord -Force
+### END
+### TWEAK
+# NAME: Taskbar Task View Icon [OnyxCore]
+# CAT: Customize Preferences
+# RISK: Safe
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: Toggles the Task View Button in the Taskbar.
+# DEDUPE: skip
+# APPLY
+if (-not (Test-Path -LiteralPath 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced')) { New-Item -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' -Force | Out-Null }; Set-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' -Name 'ShowTaskViewButton' -Value "1" -Type DWord -Force
+# REVERT
+if (-not (Test-Path -LiteralPath 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced')) { New-Item -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' -Force | Out-Null }; Set-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' -Name 'ShowTaskViewButton' -Value "0" -Type DWord -Force
+### END
+### TWEAK
+# NAME: Game Mode [OnyxCore]
+# CAT: Customize Preferences
+# RISK: Safe
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: Toggles Windows prioritizes gaming performance by allocating system resources to games.
+# DEDUPE: skip
+# APPLY
+if (-not (Test-Path -LiteralPath 'HKCU:\Software\Microsoft\GameBar')) { New-Item -Path 'HKCU:\Software\Microsoft\GameBar' -Force | Out-Null }; Set-ItemProperty -Path 'HKCU:\Software\Microsoft\GameBar' -Name 'AllowAutoGameMode' -Value "1" -Type DWord -Force
+if (-not (Test-Path -LiteralPath 'HKCU:\Software\Microsoft\GameBar')) { New-Item -Path 'HKCU:\Software\Microsoft\GameBar' -Force | Out-Null }; Set-ItemProperty -Path 'HKCU:\Software\Microsoft\GameBar' -Name 'AutoGameModeEnabled' -Value "1" -Type DWord -Force
+# REVERT
+if (-not (Test-Path -LiteralPath 'HKCU:\Software\Microsoft\GameBar')) { New-Item -Path 'HKCU:\Software\Microsoft\GameBar' -Force | Out-Null }; Set-ItemProperty -Path 'HKCU:\Software\Microsoft\GameBar' -Name 'AllowAutoGameMode' -Value "0" -Type DWord -Force
+if (-not (Test-Path -LiteralPath 'HKCU:\Software\Microsoft\GameBar')) { New-Item -Path 'HKCU:\Software\Microsoft\GameBar' -Force | Out-Null }; Set-ItemProperty -Path 'HKCU:\Software\Microsoft\GameBar' -Name 'AutoGameModeEnabled' -Value "0" -Type DWord -Force
+### END
+### TWEAK
+# NAME: Enable Long Paths [OnyxCore]
+# CAT: Customize Preferences
+# RISK: Safe
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: Toggles support for file paths longer than 260 characters in Explorer.
+# DEDUPE: skip
+# APPLY
+if (-not (Test-Path -LiteralPath 'HKLM:\SYSTEM\CurrentControlSet\Control\FileSystem')) { New-Item -Path 'HKLM:\SYSTEM\CurrentControlSet\Control\FileSystem' -Force | Out-Null }; Set-ItemProperty -Path 'HKLM:\SYSTEM\CurrentControlSet\Control\FileSystem' -Name 'LongPathsEnabled' -Value "1" -Type DWord -Force
+# REVERT
+if (-not (Test-Path -LiteralPath 'HKLM:\SYSTEM\CurrentControlSet\Control\FileSystem')) { New-Item -Path 'HKLM:\SYSTEM\CurrentControlSet\Control\FileSystem' -Force | Out-Null }; Set-ItemProperty -Path 'HKLM:\SYSTEM\CurrentControlSet\Control\FileSystem' -Name 'LongPathsEnabled' -Value "0" -Type DWord -Force
+### END
+### TWEAK
+# NAME: O&O ShutUp10++ - Run [OnyxCore]
+# CAT: z__Advanced Tweaks - CAUTION
+# RISK: Safe
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 
+# APPLY
+# REVERT
+### END
+### TWEAK
+# NAME: DNS - Set to: [OnyxCore]
+# CAT: z__Advanced Tweaks - CAUTION
+# RISK: Safe
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 
+# APPLY
+# REVERT
+### END
+### TWEAK
+# NAME: Ultimate Performance Profile - Enable [OnyxCore]
+# CAT: Performance Plans - NOT FOR LAPTOPS
+# RISK: Safe
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 
+# APPLY
+# REVERT
+### END
+### TWEAK
+# NAME: Ultimate Performance Profile - Disable [OnyxCore]
+# CAT: Performance Plans - NOT FOR LAPTOPS
+# RISK: Safe
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: 
+# APPLY
+# REVERT
+### END
+

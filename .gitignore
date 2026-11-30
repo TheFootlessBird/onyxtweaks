@@ -1,0 +1,17 @@
+# runtime state ONYX writes next to itself (settings, logs, history, generated game profiles)
+data/*
+!data/apps.json
+tools/npi/CustomProfiles_*.nip
+tools/npi/*.pdb
+_backup/
+
+# dev backups / leftovers
+*.bak
+*.corrupt
+*.log
+*.tmp
+*.raw.json
+
+# launcher build output
+launcher/bin/
+launcher/obj/

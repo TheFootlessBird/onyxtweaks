@@ -1,0 +1,174 @@
+### TWEAK
+# NAME: Turn off Auto HDR for games
+# CAT: Windows 11
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: Windows 11
+# DESC: Turns off Windows Auto HDR, which runs an extra GPU shader pass to convert SDR games to HDR (Microsoft notes it costs GPU time). Only matters with HDR on; you lose the SDR-to-HDR upgrade. Restart running games.
+# APPLY
+$rk = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey('Software\Microsoft\DirectX\UserGpuPreferences')
+$cur = [string]$rk.GetValue('DirectXUserGlobalSettings', '')
+$map = [ordered]@{}
+foreach ($kv in ($cur -split ';')) { if ($kv -match '^\s*([^=\s]+)\s*=\s*(.*?)\s*$') { $map[$Matches[1]] = $Matches[2] } }
+$map['AutoHDREnable'] = '0'
+$rk.SetValue('DirectXUserGlobalSettings', ((@($map.Keys | ForEach-Object { $_ + '=' + $map[$_] }) -join ';') + ';'), [Microsoft.Win32.RegistryValueKind]::String)
+$rk.Close()
+Write-Output 'Auto HDR turned off (restart running games).'
+# REVERT
+$rk = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey('Software\Microsoft\DirectX\UserGpuPreferences')
+$cur = [string]$rk.GetValue('DirectXUserGlobalSettings', '')
+$parts = @($cur -split ';' | Where-Object { $_ -match '=' -and $_ -notmatch '^\s*AutoHDREnable\s*=' })
+if ($parts.Count -gt 0) { $rk.SetValue('DirectXUserGlobalSettings', (($parts -join ';') + ';'), [Microsoft.Win32.RegistryValueKind]::String) } elseif ($cur) { $rk.DeleteValue('DirectXUserGlobalSettings', $false) }
+$rk.Close()
+Write-Output 'Auto HDR back to the Windows default.'
+### END
+### TWEAK
+# NAME: Allow variable refresh rate in games without native VRR
+# CAT: Gaming & Latency
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: Turns on the Windows 'Variable refresh rate' graphics option so DX11 games that lack VRR support can still drive G-SYNC/FreeSync: no tearing without the V-Sync queue delay. Needs a VRR monitor; some panels flicker at low FPS. Keeps your other graphics defaults.
+# APPLY
+$rk = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey('Software\Microsoft\DirectX\UserGpuPreferences')
+$cur = [string]$rk.GetValue('DirectXUserGlobalSettings', '')
+$map = [ordered]@{}
+foreach ($kv in ($cur -split ';')) { if ($kv -match '^\s*([^=\s]+)\s*=\s*(.*?)\s*$') { $map[$Matches[1]] = $Matches[2] } }
+$map['VRROptimizeEnable'] = '1'
+$rk.SetValue('DirectXUserGlobalSettings', ((@($map.Keys | ForEach-Object { $_ + '=' + $map[$_] }) -join ';') + ';'), [Microsoft.Win32.RegistryValueKind]::String)
+$rk.Close()
+Write-Output 'VRR for games without native support is ON (restart running games).'
+# REVERT
+$rk = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey('Software\Microsoft\DirectX\UserGpuPreferences')
+$cur = [string]$rk.GetValue('DirectXUserGlobalSettings', '')
+$parts = @($cur -split ';' | Where-Object { $_ -match '=' -and $_ -notmatch '^\s*VRROptimizeEnable\s*=' })
+if ($parts.Count -gt 0) { $rk.SetValue('DirectXUserGlobalSettings', (($parts -join ';') + ';'), [Microsoft.Win32.RegistryValueKind]::String) } elseif ($cur) { $rk.DeleteValue('DirectXUserGlobalSettings', $false) }
+$rk.Close()
+Write-Output 'VRR optimisation back to the Windows default.'
+### END
+### TWEAK
+# NAME: Stop Windows auto-deleting the DirectX shader cache
+# CAT: Gaming & Latency
+# RISK: Safe
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: Removes the DirectX Shader Cache from Windows' automatic disk cleanup (SilentCleanup / low-disk cleanup), so games stop recompiling shaders and stuttering after maintenance runs. The cache can still be cleared by hand in Disk Cleanup.
+# APPLY
+$k = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\VolumeCaches\D3D Shader Cache'
+if (Test-Path -LiteralPath $k) { Set-ItemProperty -LiteralPath $k -Name 'Autorun' -Value 0 -Type DWord -ErrorAction SilentlyContinue; Write-Output 'Automatic cleanup will no longer wipe the DirectX shader cache.' } else { Write-Output 'DirectX shader cache cleanup handler not present - nothing changed.' }
+# REVERT
+$k = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\VolumeCaches\D3D Shader Cache'
+if (Test-Path -LiteralPath $k) { Set-ItemProperty -LiteralPath $k -Name 'Autorun' -Value 1 -Type DWord -ErrorAction SilentlyContinue }
+Write-Output 'DirectX shader cache auto-cleanup back to the Windows default.'
+### END
+### TWEAK
+# NAME: Run detected games on the high-performance GPU
+# CAT: Gaming & Latency
+# RISK: Safe
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: Sets the Windows per-app graphics preference to 'High performance' for every game Windows has detected (Game Bar game list), so laptops with integrated + dedicated GPUs never run them on the slow iGPU. No effect on single-GPU PCs; more battery use on laptops.
+# APPLY
+$rk = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey('Software\Microsoft\DirectX\UserGpuPreferences')
+$n = 0
+foreach ($c in @(Get-ChildItem 'HKCU:\System\GameConfigStore\Children' -ErrorAction SilentlyContinue)) {
+  $exe = [string]$c.GetValue('MatchedExeFullPath', '')
+  if (-not $exe -or -not (Test-Path -LiteralPath $exe)) { continue }
+  $cur = [string]$rk.GetValue($exe, '')
+  $map = [ordered]@{}
+  foreach ($kv in ($cur -split ';')) { if ($kv -match '^\s*([^=\s]+)\s*=\s*(.*?)\s*$') { $map[$Matches[1]] = $Matches[2] } }
+  if ($map['GpuPreference'] -eq '2') { continue }
+  $map['GpuPreference'] = '2'
+  $rk.SetValue($exe, ((@($map.Keys | ForEach-Object { $_ + '=' + $map[$_] }) -join ';') + ';'), [Microsoft.Win32.RegistryValueKind]::String)
+  $n++
+}
+$rk.Close()
+Write-Output ("High-performance GPU preference set for $n detected game(s).")
+# REVERT
+$rk = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey('Software\Microsoft\DirectX\UserGpuPreferences')
+$n = 0
+foreach ($c in @(Get-ChildItem 'HKCU:\System\GameConfigStore\Children' -ErrorAction SilentlyContinue)) {
+  $exe = [string]$c.GetValue('MatchedExeFullPath', '')
+  if (-not $exe) { continue }
+  $cur = [string]$rk.GetValue($exe, '')
+  if ($cur -notmatch '(^|;)\s*GpuPreference\s*=\s*2\s*(;|$)') { continue }
+  $parts = @($cur -split ';' | Where-Object { $_ -match '=' -and $_ -notmatch '^\s*GpuPreference\s*=' })
+  if ($parts.Count -gt 0) { $rk.SetValue($exe, (($parts -join ';') + ';'), [Microsoft.Win32.RegistryValueKind]::String) } else { $rk.DeleteValue($exe, $false) }
+  $n++
+}
+$rk.Close()
+Write-Output ("GPU preference reset to 'Let Windows decide' for $n game(s).")
+### END
+### TWEAK
+# NAME: Intel graphics power plan: Maximum Performance when plugged in
+# CAT: GPU (vendor)
+# RISK: Safe
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: Sets the Intel Graphics power plan (Power Options > Intel Graphics Settings) to Maximum Performance on AC, so the Intel iGPU stops favouring power-saving clocks while gaming. Battery setting untouched. Does nothing on PCs without Intel graphics.
+# APPLY
+$sub = '44f3beca-a7c0-460e-9df2-bb8b99e0cba6'; $set = '3619c3f2-afb2-4afc-b0e9-e7fef372de36'
+if (Test-Path "HKLM:\SYSTEM\CurrentControlSet\Control\Power\PowerSettings\$sub\$set") {
+  powercfg /setacvalueindex SCHEME_CURRENT $sub $set 2 2>$null | Out-Null
+  powercfg /setactive SCHEME_CURRENT 2>$null | Out-Null
+  Write-Output 'Intel Graphics power plan set to Maximum Performance (plugged in).'
+} else { Write-Output 'Intel Graphics power setting not present - nothing changed.' }
+# REVERT
+$sub = '44f3beca-a7c0-460e-9df2-bb8b99e0cba6'; $set = '3619c3f2-afb2-4afc-b0e9-e7fef372de36'
+$d = "HKLM:\SYSTEM\CurrentControlSet\Control\Power\PowerSettings\$sub\$set\DefaultPowerSchemeValues"
+if (Test-Path $d) {
+  $scheme = [regex]::Match([string](powercfg /getactivescheme), '[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}').Value
+  $v = $null
+  if ($scheme) { $v = (Get-ItemProperty -Path "$d\$scheme" -ErrorAction SilentlyContinue).ACSettingIndex }
+  if ($null -eq $v) { $v = (Get-ItemProperty -Path "$d\381b4222-f694-41f0-9685-ff5bb260df2e" -ErrorAction SilentlyContinue).ACSettingIndex }
+  if ($null -ne $v) { powercfg /setacvalueindex SCHEME_CURRENT $sub $set $v 2>$null | Out-Null; powercfg /setactive SCHEME_CURRENT 2>$null | Out-Null }
+}
+Write-Output 'Intel Graphics power plan back to the Windows default.'
+### END
+### TWEAK
+# NAME: AMD switchable graphics: Maximize performance when plugged in
+# CAT: GPU (vendor)
+# RISK: Safe
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: Sets the 'Switchable Dynamic Graphics' power option to Maximize performance on AC, so AMD hybrid laptops route unassigned apps and games to the discrete Radeon instead of the iGPU. Battery setting untouched. Does nothing on PCs without AMD switchable graphics.
+# APPLY
+$sub = 'e276e160-7cb0-43c6-b20b-73f5dce39954'; $set = 'a1662ab2-9d34-4e53-ba8b-2639b9e20857'
+if (Test-Path "HKLM:\SYSTEM\CurrentControlSet\Control\Power\PowerSettings\$sub\$set") {
+  powercfg /setacvalueindex SCHEME_CURRENT $sub $set 3 2>$null | Out-Null
+  powercfg /setactive SCHEME_CURRENT 2>$null | Out-Null
+  Write-Output 'Switchable graphics set to Maximize performance (plugged in).'
+} else { Write-Output 'Switchable Dynamic Graphics setting not present - nothing changed.' }
+# REVERT
+$sub = 'e276e160-7cb0-43c6-b20b-73f5dce39954'; $set = 'a1662ab2-9d34-4e53-ba8b-2639b9e20857'
+$d = "HKLM:\SYSTEM\CurrentControlSet\Control\Power\PowerSettings\$sub\$set\DefaultPowerSchemeValues"
+if (Test-Path $d) {
+  $scheme = [regex]::Match([string](powercfg /getactivescheme), '[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}').Value
+  $v = $null
+  if ($scheme) { $v = (Get-ItemProperty -Path "$d\$scheme" -ErrorAction SilentlyContinue).ACSettingIndex }
+  if ($null -eq $v) { $v = (Get-ItemProperty -Path "$d\381b4222-f694-41f0-9685-ff5bb260df2e" -ErrorAction SilentlyContinue).ACSettingIndex }
+  if ($null -ne $v) { powercfg /setacvalueindex SCHEME_CURRENT $sub $set $v 2>$null | Out-Null; powercfg /setactive SCHEME_CURRENT 2>$null | Out-Null }
+}
+Write-Output 'Switchable graphics power option back to the Windows default.'
+### END
+### TWEAK
+# NAME: Switch every monitor to its highest refresh rate
+# CAT: Gaming & Latency
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: Many high-refresh monitors are left at 60 Hz after a driver install or cable swap. A helper picks the highest refresh the driver offers at each monitor's current resolution (tested first) and saves the old rate for Revert. Screens blink once; check the cable supports the new rate.
+# APPLY
+$h = Join-Path $script:Root 'tools\set-refresh.ps1'
+if (Test-Path -LiteralPath $h) { Start-Process powershell.exe -WindowStyle Hidden -ArgumentList '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', ('"{0}"' -f $h), 'apply'; Write-Output 'Switching monitors to their highest refresh rate in the background (screens blink once).' } else { Write-Output 'Refresh helper tools\set-refresh.ps1 is missing - nothing changed.' }
+# REVERT
+$h = Join-Path $script:Root 'tools\set-refresh.ps1'
+if (Test-Path -LiteralPath $h) { Start-Process powershell.exe -WindowStyle Hidden -ArgumentList '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', ('"{0}"' -f $h), 'revert'; Write-Output 'Restoring the previous monitor refresh rates in the background.' } else { Write-Output 'Refresh helper tools\set-refresh.ps1 is missing - nothing changed.' }
+### END

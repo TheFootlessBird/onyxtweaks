@@ -1,0 +1,443 @@
+### TWEAK
+# NAME: Move network-card processing off CPU 0 (RSS base core)
+# CAT: Network & Latency
+# RISK: Safe
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: Sets the per-adapter RSS base processor (*RssBaseProcNumber, honoured since Windows 8, unlike the legacy global RssBaseCpu value) to CPU 2, so network interrupts and DPCs leave physical core 0 where many drivers pile up (visible in LatencyMon). Needs 4+ CPU threads and an RSS-capable NIC; old value backed up; applies on next reconnect/reboot. No functional loss.
+# APPLY
+& {
+    if ([Environment]::ProcessorCount -lt 4) { Write-Output 'Fewer than 4 CPU threads - nothing to move.'; return }
+    $bk = 'HKLM:\SOFTWARE\ONYX-Optimiser\Backup\RssBase'
+    if (-not (Test-Path $bk)) { New-Item $bk -Force | Out-Null }
+    $n = 0
+    foreach ($a in @(Get-NetAdapter -Physical -ErrorAction SilentlyContinue)) {
+        try {
+            $r = Get-NetAdapterRss -Name $a.Name -ErrorAction Stop
+            if (-not $r -or -not $r.Enabled) { continue }
+            if ($r.BaseProcessorNumber -ge 2) { $n++; continue }
+            if ($null -eq (Get-ItemProperty $bk -Name $a.InterfaceGuid -ErrorAction SilentlyContinue)) { New-ItemProperty $bk -Name $a.InterfaceGuid -Value ([int]$r.BaseProcessorNumber) -PropertyType DWord -Force | Out-Null }
+            Set-NetAdapterRss -Name $a.Name -BaseProcessorNumber 2 -NoRestart -ErrorAction Stop | Out-Null
+            $n++
+        } catch { }
+    }
+    Write-Output ("RSS starts at CPU 2 on {0} adapter(s) - active after the next reconnect or reboot." -f $n)
+}
+# REVERT
+& {
+    $bk = 'HKLM:\SOFTWARE\ONYX-Optimiser\Backup\RssBase'
+    $n = 0
+    foreach ($a in @(Get-NetAdapter -Physical -ErrorAction SilentlyContinue)) {
+        $old = (Get-ItemProperty $bk -Name $a.InterfaceGuid -ErrorAction SilentlyContinue).($a.InterfaceGuid)
+        if ($null -eq $old) { continue }
+        try { Set-NetAdapterRss -Name $a.Name -BaseProcessorNumber ([int]$old) -NoRestart -ErrorAction Stop | Out-Null; Remove-ItemProperty $bk -Name $a.InterfaceGuid -ErrorAction SilentlyContinue; $n++ } catch { }
+    }
+    Write-Output ("RSS base CPU restored on {0} adapter(s) - active after reconnect/reboot." -f $n)
+}
+### END
+### TWEAK
+# NAME: Turn off UDP receive coalescing (URO) on the network card
+# CAT: Network & Latency
+# RISK: Safe
+# CPU: All
+# GPU: All
+# OS: Windows 11
+# DESC: Windows 11 24H2 drivers can merge bursts of UDP packets from one flow into a single large receive (URO, keyword *UdpRsc). Games do not opt in, so Windows splits them again; disabling it hands each game packet up as it arrives. Only adapters whose driver exposes URO are touched; costs a little CPU on very fast UDP/QUIC downloads. Applies on next reconnect/reboot.
+# APPLY
+& {
+    $n = 0
+    foreach ($a in @(Get-NetAdapter -Physical -ErrorAction SilentlyContinue)) {
+        try {
+            $p = Get-NetAdapterAdvancedProperty -Name $a.Name -RegistryKeyword '*UdpRsc' -ErrorAction Stop
+            if ($p) { Set-NetAdapterAdvancedProperty -Name $a.Name -RegistryKeyword '*UdpRsc' -RegistryValue 0 -NoRestart -ErrorAction Stop; $n++ }
+        } catch { }
+    }
+    if ($n) { Write-Output ("URO disabled on {0} adapter(s) - active after reconnect/reboot." -f $n) } else { Write-Output 'No adapter exposes URO (needs Windows 11 24H2 and a URO-capable driver) - nothing changed.' }
+}
+# REVERT
+& {
+    $n = 0
+    foreach ($a in @(Get-NetAdapter -Physical -ErrorAction SilentlyContinue)) {
+        try {
+            $p = Get-NetAdapterAdvancedProperty -Name $a.Name -RegistryKeyword '*UdpRsc' -ErrorAction Stop
+            if ($p) { Reset-NetAdapterAdvancedProperty -Name $a.Name -RegistryKeyword '*UdpRsc' -NoRestart -ErrorAction Stop; $n++ }
+        } catch { }
+    }
+    Write-Output ("URO back to the driver default on {0} adapter(s)." -f $n)
+}
+### END
+### TWEAK
+# NAME: Intel Wi-Fi: keep every antenna awake (MIMO power save off)
+# CAT: Network & Latency
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: Sets Intel-style 'MIMO Power Save Mode' to No SMPS. Static SMPS drops to one receive chain and Dynamic SMPS makes the router send an RTS/CTS wake-up before each burst; No SMPS keeps all chains on (Intel's own fix for slow or laggy links). Slightly more battery use on laptops. Skips adapters without the setting; applies on next reconnect/reboot.
+# APPLY
+& {
+    $n = 0
+    foreach ($a in @(Get-NetAdapter -Physical -ErrorAction SilentlyContinue | Where-Object { $_.NdisPhysicalMedium -eq 9 })) {
+        foreach ($p in @(Get-NetAdapterAdvancedProperty -Name $a.Name -ErrorAction SilentlyContinue | Where-Object { $_.RegistryKeyword -match 'MIMOPowerSave|SmpsMode' -or $_.DisplayName -match 'MIMO Power Sav' })) {
+            try {
+                $dv = @($p.ValidDisplayValues); $rv = @($p.ValidRegistryValues)
+                for ($i = 0; $i -lt $dv.Count; $i++) {
+                    if ($dv[$i] -match 'No SMPS') { Set-NetAdapterAdvancedProperty -Name $a.Name -RegistryKeyword $p.RegistryKeyword -RegistryValue $rv[$i] -NoRestart -ErrorAction Stop; $n++; break }
+                }
+            } catch { }
+        }
+    }
+    if ($n) { Write-Output ("MIMO power save set to No SMPS on {0} adapter(s) - active after reconnect/reboot." -f $n) } else { Write-Output 'No Wi-Fi adapter with a MIMO power-save setting - nothing changed.' }
+}
+# REVERT
+& {
+    $n = 0
+    foreach ($a in @(Get-NetAdapter -Physical -ErrorAction SilentlyContinue | Where-Object { $_.NdisPhysicalMedium -eq 9 })) {
+        foreach ($p in @(Get-NetAdapterAdvancedProperty -Name $a.Name -ErrorAction SilentlyContinue | Where-Object { $_.RegistryKeyword -match 'MIMOPowerSave|SmpsMode' -or $_.DisplayName -match 'MIMO Power Sav' })) {
+            try { Reset-NetAdapterAdvancedProperty -Name $a.Name -RegistryKeyword $p.RegistryKeyword -NoRestart -ErrorAction Stop; $n++ } catch { }
+        }
+    }
+    Write-Output ("MIMO power save back to the driver default on {0} adapter(s)." -f $n)
+}
+### END
+### TWEAK
+# NAME: Wi-Fi: prefer the 5 GHz band
+# CAT: Network & Latency
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: Sets the adapter's 'Preferred Band' to 5 GHz where the driver offers it (Intel, some Killer/MediaTek/Broadcom). 2.4 GHz is crowded and shares airtime with Bluetooth and microwaves, which shows up as jitter and retries. Still falls back to 2.4 GHz when 5 GHz is missing, but may hold a weaker 5 GHz signal at long range. Applies on next reconnect/reboot.
+# APPLY
+& {
+    $n = 0
+    foreach ($a in @(Get-NetAdapter -Physical -ErrorAction SilentlyContinue | Where-Object { $_.NdisPhysicalMedium -eq 9 })) {
+        foreach ($p in @(Get-NetAdapterAdvancedProperty -Name $a.Name -ErrorAction SilentlyContinue | Where-Object { $_.RegistryKeyword -match 'PreferredBand|BandPref' -or $_.DisplayName -match 'Prefer(red)? ?Band|Band Prefer' })) {
+            try {
+                $dv = @($p.ValidDisplayValues); $rv = @($p.ValidRegistryValues); $pick = -1
+                for ($i = 0; $i -lt $dv.Count; $i++) {
+                    if ($dv[$i] -match '5\s*G' -and $dv[$i] -notmatch 'only|2\.4|6\s*G') { if ($pick -lt 0 -or $dv[$i] -match 'Prefer|First') { $pick = $i } }
+                }
+                if ($pick -ge 0) { Set-NetAdapterAdvancedProperty -Name $a.Name -RegistryKeyword $p.RegistryKeyword -RegistryValue $rv[$pick] -NoRestart -ErrorAction Stop; $n++ }
+            } catch { }
+        }
+    }
+    if ($n) { Write-Output ("Preferred band set to 5 GHz on {0} adapter(s) - active after reconnect/reboot." -f $n) } else { Write-Output 'No Wi-Fi adapter with a band-preference setting - nothing changed.' }
+}
+# REVERT
+& {
+    $n = 0
+    foreach ($a in @(Get-NetAdapter -Physical -ErrorAction SilentlyContinue | Where-Object { $_.NdisPhysicalMedium -eq 9 })) {
+        foreach ($p in @(Get-NetAdapterAdvancedProperty -Name $a.Name -ErrorAction SilentlyContinue | Where-Object { $_.RegistryKeyword -match 'PreferredBand|BandPref' -or $_.DisplayName -match 'Prefer(red)? ?Band|Band Prefer' })) {
+            try { Reset-NetAdapterAdvancedProperty -Name $a.Name -RegistryKeyword $p.RegistryKeyword -NoRestart -ErrorAction Stop; $n++ } catch { }
+        }
+    }
+    Write-Output ("Band preference back to the driver default on {0} adapter(s)." -f $n)
+}
+### END
+### TWEAK
+# NAME: Intel Wi-Fi: block background scans while the signal is good
+# CAT: Network & Latency
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: Sets Intel 'Global BG Scan Blocking' to On Good RSSI. Periodic background scans take the radio off your channel for tens of milliseconds at a time, a classic repeating ping spike; this blocks them while the current signal is strong and still allows them when it weakens. Intel adapters only; laptops that move between access points roam a bit later. Applies on reconnect/reboot.
+# APPLY
+& {
+    $n = 0
+    foreach ($a in @(Get-NetAdapter -Physical -ErrorAction SilentlyContinue | Where-Object { $_.NdisPhysicalMedium -eq 9 })) {
+        foreach ($p in @(Get-NetAdapterAdvancedProperty -Name $a.Name -ErrorAction SilentlyContinue | Where-Object { $_.RegistryKeyword -eq 'BgScanGlobalBlocking' -or $_.DisplayName -match 'BG Scan' })) {
+            try {
+                $dv = @($p.ValidDisplayValues); $rv = @($p.ValidRegistryValues); $val = '1'
+                for ($i = 0; $i -lt $dv.Count; $i++) { if ($dv[$i] -match 'Good RSSI') { $val = $rv[$i]; break } }
+                Set-NetAdapterAdvancedProperty -Name $a.Name -RegistryKeyword $p.RegistryKeyword -RegistryValue $val -NoRestart -ErrorAction Stop; $n++
+            } catch { }
+        }
+    }
+    if ($n) { Write-Output ("Background scan blocking set to On Good RSSI on {0} adapter(s) - active after reconnect/reboot." -f $n) } else { Write-Output 'No Intel Wi-Fi adapter with BG scan blocking - nothing changed.' }
+}
+# REVERT
+& {
+    $n = 0
+    foreach ($a in @(Get-NetAdapter -Physical -ErrorAction SilentlyContinue | Where-Object { $_.NdisPhysicalMedium -eq 9 })) {
+        foreach ($p in @(Get-NetAdapterAdvancedProperty -Name $a.Name -ErrorAction SilentlyContinue | Where-Object { $_.RegistryKeyword -eq 'BgScanGlobalBlocking' -or $_.DisplayName -match 'BG Scan' })) {
+            try { Reset-NetAdapterAdvancedProperty -Name $a.Name -RegistryKeyword $p.RegistryKeyword -NoRestart -ErrorAction Stop; $n++ } catch { }
+        }
+    }
+    Write-Output ("BG scan blocking back to the driver default (Never) on {0} adapter(s)." -f $n)
+}
+### END
+### TWEAK
+# NAME: Stop Windows Wi-Fi background scanning (manual reconnect)
+# CAT: Network & Latency
+# RISK: Risky
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: Turns off WLAN AutoConfig on the connected Wi-Fi adapter (netsh wlan set autoconfig enabled=no). Windows stops its periodic background network scans - the well-known ping spike every minute or so - but also stops auto-reconnecting and listing networks. The current connection stays up; if Wi-Fi drops or you need another network, revert this first.
+# APPLY
+& {
+    $n = 0
+    foreach ($a in @(Get-NetAdapter -Physical -ErrorAction SilentlyContinue | Where-Object { $_.NdisPhysicalMedium -eq 9 -and $_.Status -eq 'Up' })) {
+        cmd /c ('netsh wlan set autoconfig enabled=no interface="' + $a.Name + '" >nul 2>&1')
+        if ($LASTEXITCODE -eq 0) { $n++ }
+    }
+    if ($n) { Write-Output ("Background Wi-Fi scanning off on {0} connected adapter(s). Revert to switch networks or auto-reconnect." -f $n) } else { Write-Output 'No connected Wi-Fi adapter - nothing changed (only applied while connected, so you are never left offline).' }
+}
+# REVERT
+& {
+    $n = 0
+    foreach ($a in @(Get-NetAdapter -Physical -ErrorAction SilentlyContinue | Where-Object { $_.NdisPhysicalMedium -eq 9 })) {
+        cmd /c ('netsh wlan set autoconfig enabled=yes interface="' + $a.Name + '" >nul 2>&1')
+        if ($LASTEXITCODE -eq 0) { $n++ }
+    }
+    Write-Output ("WLAN AutoConfig re-enabled on {0} Wi-Fi adapter(s) (Windows default)." -f $n)
+}
+### END
+### TWEAK
+# NAME: Always route through Ethernet when the cable is plugged in
+# CAT: Network & Latency
+# RISK: Safe
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: Windows ranks routes by an automatic metric based on negotiated link speed, so a fast Wi-Fi 5/6/6E link can tie with or outrank 1 Gb Ethernet and quietly carry game traffic over the air. Pins wired adapters to metric 5 and Wi-Fi to 55 (IPv4 and IPv6) so the cable always wins; Wi-Fi still works on its own. Takes effect immediately, no reconnect.
+# APPLY
+& {
+    $e = 0; $w = 0
+    foreach ($a in @(Get-NetAdapter -Physical -ErrorAction SilentlyContinue)) {
+        $m = 0
+        if ($a.NdisPhysicalMedium -eq 14) { $m = 5 } elseif ($a.NdisPhysicalMedium -eq 9) { $m = 55 }
+        if (-not $m) { continue }
+        $ok = $false
+        foreach ($ipi in @(Get-NetIPInterface -InterfaceIndex $a.ifIndex -ErrorAction SilentlyContinue)) {
+            try { Set-NetIPInterface -InterfaceIndex $a.ifIndex -AddressFamily $ipi.AddressFamily -InterfaceMetric $m -ErrorAction Stop; $ok = $true } catch { }
+        }
+        if ($ok) { if ($m -eq 5) { $e++ } else { $w++ } }
+    }
+    Write-Output ("Route metrics pinned: {0} wired adapter(s) = 5, {1} Wi-Fi adapter(s) = 55." -f $e, $w)
+}
+# REVERT
+& {
+    $n = 0
+    foreach ($a in @(Get-NetAdapter -Physical -ErrorAction SilentlyContinue | Where-Object { $_.NdisPhysicalMedium -eq 14 -or $_.NdisPhysicalMedium -eq 9 })) {
+        foreach ($ipi in @(Get-NetIPInterface -InterfaceIndex $a.ifIndex -ErrorAction SilentlyContinue)) {
+            try { Set-NetIPInterface -InterfaceIndex $a.ifIndex -AddressFamily $ipi.AddressFamily -AutomaticMetric Enabled -ErrorAction Stop; $n++ } catch { }
+        }
+    }
+    Write-Output ("Automatic interface metric restored on {0} interface(s) (Windows default)." -f $n)
+}
+### END
+### TWEAK
+# NAME: Cap Windows Update background downloads at 10% of bandwidth
+# CAT: Network & Latency
+# RISK: Safe
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: Sets the Delivery Optimization policy 'maximum background download bandwidth' to 10%. Background Windows Update/Store downloads otherwise take as much of the line as they can, filling the router queue (bufferbloat) and spiking ping mid-match. Updates still arrive, just more slowly. Works alongside the P2P-upload tweak; no reboot needed.
+# APPLY
+& {
+    if (-not (Test-Path "HKLM:\SOFTWARE\Policies\Microsoft\Windows\DeliveryOptimization")) { New-Item "HKLM:\SOFTWARE\Policies\Microsoft\Windows\DeliveryOptimization" -Force | Out-Null }
+    Set-ItemProperty "HKLM:\SOFTWARE\Policies\Microsoft\Windows\DeliveryOptimization" -Name DOPercentageMaxBackgroundBandwidth -Value 10 -Type DWord -Force
+    Write-Output 'Windows Update / Store background downloads capped at 10% of measured bandwidth.'
+}
+# REVERT
+& {
+    Remove-ItemProperty "HKLM:\SOFTWARE\Policies\Microsoft\Windows\DeliveryOptimization" -Name DOPercentageMaxBackgroundBandwidth -ErrorAction SilentlyContinue
+    Write-Output 'Delivery Optimization background bandwidth back to automatic (Windows default).'
+}
+### END
+### TWEAK
+# NAME: Cap OneDrive uploads at 10% of upload speed
+# CAT: Network & Latency
+# RISK: Safe
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: Sets the OneDrive policy 'limit the sync app upload rate to a percentage of throughput' to 10%. A big photo/video sync saturates a home connection's small upload pipe, which delays every outgoing game packet and shows as lag and rubber-banding. Sync keeps working, just slower. Applies when OneDrive restarts; no effect if OneDrive is not installed.
+# APPLY
+& {
+    if (-not (Test-Path "HKLM:\SOFTWARE\Policies\Microsoft\OneDrive")) { New-Item "HKLM:\SOFTWARE\Policies\Microsoft\OneDrive" -Force | Out-Null }
+    Set-ItemProperty "HKLM:\SOFTWARE\Policies\Microsoft\OneDrive" -Name AutomaticUploadBandwidthPercentage -Value 10 -Type DWord -Force
+    Write-Output 'OneDrive uploads capped at 10% of upload throughput (restart OneDrive to apply).'
+}
+# REVERT
+& {
+    Remove-ItemProperty "HKLM:\SOFTWARE\Policies\Microsoft\OneDrive" -Name AutomaticUploadBandwidthPercentage -ErrorAction SilentlyContinue
+    Write-Output 'OneDrive upload limit removed (Windows default).'
+}
+### END
+### TWEAK
+# NAME: Disable sound enhancements on all playback devices
+# CAT: Audio & Voice
+# RISK: Safe
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: Ticks 'Disable all enhancements' (PKEY_AudioEndpoint_Disable_SysFx) on every speaker/headset, so Windows bypasses the driver's effect plug-ins (APOs: loudness EQ, virtual surround, bass boost, Realtek/Nahimic/Waves effects). Removes their extra processing, any look-ahead delay and audiodg CPU; those effects stop working. Applies when the device restarts (re-plug or reboot).
+# APPLY
+& {
+    $n = 0
+    foreach ($k in @(Get-ChildItem 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\MMDevices\Audio\Render' -ErrorAction SilentlyContinue)) {
+        $fx = Join-Path $k.PSPath 'FxProperties'
+        if (Test-Path $fx) { try { New-ItemProperty -Path $fx -Name '{1da5d803-d492-4edd-8c23-e0c0ffee7f0e},5' -Value 1 -PropertyType DWord -Force -ErrorAction Stop | Out-Null; $n++ } catch { } }
+    }
+    Write-Output ("Enhancements disabled on {0} playback device(s) - re-plug or reboot to apply." -f $n)
+}
+# REVERT
+& {
+    $n = 0
+    foreach ($k in @(Get-ChildItem 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\MMDevices\Audio\Render' -ErrorAction SilentlyContinue)) {
+        $fx = Join-Path $k.PSPath 'FxProperties'
+        if (Test-Path $fx) { try { Remove-ItemProperty -Path $fx -Name '{1da5d803-d492-4edd-8c23-e0c0ffee7f0e},5' -ErrorAction Stop; $n++ } catch { } }
+    }
+    Write-Output ("Enhancements re-enabled on {0} playback device(s) (Windows default)." -f $n)
+}
+### END
+### TWEAK
+# NAME: Disable sound enhancements on all microphones
+# CAT: Audio & Voice
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: Ticks 'Disable all enhancements' on every recording device, so voice goes straight from the driver without its noise-suppression, echo-cancellation or Voice Clarity plug-ins. Cuts that processing delay and CPU and stops effects fighting Discord's own suppression; if teammates hear echo or fan noise, revert. Applies when the device restarts (re-plug or reboot).
+# APPLY
+& {
+    $n = 0
+    foreach ($k in @(Get-ChildItem 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\MMDevices\Audio\Capture' -ErrorAction SilentlyContinue)) {
+        $fx = Join-Path $k.PSPath 'FxProperties'
+        if (Test-Path $fx) { try { New-ItemProperty -Path $fx -Name '{1da5d803-d492-4edd-8c23-e0c0ffee7f0e},5' -Value 1 -PropertyType DWord -Force -ErrorAction Stop | Out-Null; $n++ } catch { } }
+    }
+    Write-Output ("Enhancements disabled on {0} recording device(s) - re-plug or reboot to apply." -f $n)
+}
+# REVERT
+& {
+    $n = 0
+    foreach ($k in @(Get-ChildItem 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\MMDevices\Audio\Capture' -ErrorAction SilentlyContinue)) {
+        $fx = Join-Path $k.PSPath 'FxProperties'
+        if (Test-Path $fx) { try { Remove-ItemProperty -Path $fx -Name '{1da5d803-d492-4edd-8c23-e0c0ffee7f0e},5' -ErrorAction Stop; $n++ } catch { } }
+    }
+    Write-Output ("Enhancements re-enabled on {0} recording device(s) (Windows default)." -f $n)
+}
+### END
+### TWEAK
+# NAME: Turn off OEM audio-effect services (Nahimic, Waves MaxxAudio)
+# CAT: Audio & Voice
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: Sets the Nahimic (A-Volute, bundled by MSI/Dell/Lenovo) and Waves MaxxAudio services to Disabled. Nahimic hooks into running games and is a widely reported cause of stutter and crashes that game support teams tell players to remove; Waves keeps a DSP/monitor service running. You lose those apps' effects and EQ. The previous start type is backed up; takes effect after reboot.
+# APPLY
+& {
+    $bk = 'HKLM:\SOFTWARE\ONYX-Optimiser\Backup\Svc'
+    if (-not (Test-Path $bk)) { New-Item $bk -Force | Out-Null }
+    $n = 0
+    foreach ($s in @(Get-Service -ErrorAction SilentlyContinue | Where-Object { $_.Name -match '^(Nahimic\w*|WavesSysSvc\w*)$' -or $_.DisplayName -match '^(Nahimic|Waves Audio)' })) {
+        if ([string]$s.StartType -eq 'Disabled') { continue }
+        try {
+            if ($null -eq (Get-ItemProperty $bk -Name $s.Name -ErrorAction SilentlyContinue)) { New-ItemProperty $bk -Name $s.Name -Value ([string]$s.StartType) -PropertyType String -Force | Out-Null }
+            Set-Service -Name $s.Name -StartupType Disabled -ErrorAction Stop; $n++
+        } catch { }
+    }
+    if ($n) { Write-Output ("{0} OEM audio service(s) set to Disabled - reboot to apply." -f $n) } else { Write-Output 'No Nahimic/Waves service found (or already disabled) - nothing changed.' }
+}
+# REVERT
+& {
+    $bk = 'HKLM:\SOFTWARE\ONYX-Optimiser\Backup\Svc'
+    $n = 0
+    foreach ($s in @(Get-Service -ErrorAction SilentlyContinue | Where-Object { $_.Name -match '^(Nahimic\w*|WavesSysSvc\w*)$' -or $_.DisplayName -match '^(Nahimic|Waves Audio)' })) {
+        $old = (Get-ItemProperty $bk -Name $s.Name -ErrorAction SilentlyContinue).($s.Name)
+        if (-not $old) { $old = 'Automatic' }
+        if ($old -notin @('Automatic','Manual','Disabled')) { $old = 'Automatic' }
+        try { Set-Service -Name $s.Name -StartupType $old -ErrorAction Stop; Remove-ItemProperty $bk -Name $s.Name -ErrorAction SilentlyContinue; $n++ } catch { }
+    }
+    Write-Output ("{0} OEM audio service(s) restored to their previous start type - reboot to apply." -f $n)
+}
+### END
+### TWEAK
+# NAME: Turn off Killer / SmartByte network 'optimiser' services
+# CAT: Network & Latency
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: Sets Intel Killer (prioritization/analytics/Smart AP) and Dell SmartByte traffic-shaping services to Disabled. They classify and throttle every connection and are a documented cause of reduced throughput and extra latency; the plain Killer/Realtek/Intel driver keeps working without them. Their app-priority features go away. Previous start type is backed up; applies after reboot.
+# APPLY
+& {
+    $bk = 'HKLM:\SOFTWARE\ONYX-Optimiser\Backup\Svc'
+    if (-not (Test-Path $bk)) { New-Item $bk -Force | Out-Null }
+    $n = 0
+    foreach ($s in @(Get-Service -ErrorAction SilentlyContinue | Where-Object { $_.Name -match '^(Killer|KAPS|xTendSoftAP|SmartByte)' -or $_.DisplayName -match '^(Killer (Network|Analytics|Smart|Dynamic|Prioriti)|SmartByte)' })) {
+        if ([string]$s.StartType -eq 'Disabled') { continue }
+        try {
+            if ($null -eq (Get-ItemProperty $bk -Name $s.Name -ErrorAction SilentlyContinue)) { New-ItemProperty $bk -Name $s.Name -Value ([string]$s.StartType) -PropertyType String -Force | Out-Null }
+            Set-Service -Name $s.Name -StartupType Disabled -ErrorAction Stop; $n++
+        } catch { }
+    }
+    if ($n) { Write-Output ("{0} Killer/SmartByte service(s) set to Disabled - reboot to apply." -f $n) } else { Write-Output 'No Killer/SmartByte service found (or already disabled) - nothing changed.' }
+}
+# REVERT
+& {
+    $bk = 'HKLM:\SOFTWARE\ONYX-Optimiser\Backup\Svc'
+    $n = 0
+    foreach ($s in @(Get-Service -ErrorAction SilentlyContinue | Where-Object { $_.Name -match '^(Killer|KAPS|xTendSoftAP|SmartByte)' -or $_.DisplayName -match '^(Killer (Network|Analytics|Smart|Dynamic|Prioriti)|SmartByte)' })) {
+        $old = (Get-ItemProperty $bk -Name $s.Name -ErrorAction SilentlyContinue).($s.Name)
+        if (-not $old) { $old = 'Automatic' }
+        if ($old -notin @('Automatic','Manual','Disabled')) { $old = 'Automatic' }
+        try { Set-Service -Name $s.Name -StartupType $old -ErrorAction Stop; Remove-ItemProperty $bk -Name $s.Name -ErrorAction SilentlyContinue; $n++ } catch { }
+    }
+    Write-Output ("{0} Killer/SmartByte service(s) restored to their previous start type - reboot to apply." -f $n)
+}
+### END
+### TWEAK
+# NAME: Defender scans: low CPU priority and a 20% CPU budget
+# CAT: Gaming & Latency
+# RISK: Safe
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: Microsoft Defender's scheduled scans default to normal priority and up to 50% average CPU. This sets low CPU priority and a 20% average (Set-MpPreference EnableLowCpuPriority / ScanAvgCPULoadFactor), so a scan that starts mid-game yields to it. Real-time protection is unchanged; full scans just take longer. Does nothing if another antivirus replaces Defender.
+# APPLY
+& {
+    $ok = 0
+    try { Set-MpPreference -ScanAvgCPULoadFactor 20 -ErrorAction Stop; $ok++ } catch { }
+    try { Set-MpPreference -EnableLowCpuPriority $true -ErrorAction Stop; $ok++ } catch { }
+    if ($ok) { Write-Output ("Defender scan throttling applied ({0}/2 settings)." -f $ok) } else { Write-Output 'Defender is not active here - nothing changed.' }
+}
+# REVERT
+& {
+    try { Set-MpPreference -ScanAvgCPULoadFactor 50 -ErrorAction Stop } catch { }
+    try { Set-MpPreference -EnableLowCpuPriority $false -ErrorAction Stop } catch { }
+    Write-Output 'Defender scan CPU settings back to Windows defaults (50%, normal priority).'
+}
+### END
+### TWEAK
+# NAME: Office: stop Startup Boost background preloading
+# CAT: Scheduled Tasks
+# RISK: Safe
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: Disables Microsoft 365's 'Office Startup Boost' scheduled tasks, which pre-load Word/Office processes in the background at sign-in and on a timer so Office opens faster. Stops that background CPU, disk and RAM use while you play; Office still works, it just cold-starts. No effect if Office is not installed.
+# APPLY
+& {
+    $n = 0
+    foreach ($tk in @(Get-ScheduledTask -TaskPath '\Microsoft\Office\' -ErrorAction SilentlyContinue | Where-Object { $_.TaskName -like 'Office Startup Boost*' })) {
+        try { if ([string]$tk.State -ne 'Disabled') { Disable-ScheduledTask -InputObject $tk -ErrorAction Stop | Out-Null }; $n++ } catch { }
+    }
+    if ($n) { Write-Output ("{0} Office Startup Boost task(s) disabled." -f $n) } else { Write-Output 'No Office Startup Boost task found - nothing changed.' }
+}
+# REVERT
+& {
+    $n = 0
+    foreach ($tk in @(Get-ScheduledTask -TaskPath '\Microsoft\Office\' -ErrorAction SilentlyContinue | Where-Object { $_.TaskName -like 'Office Startup Boost*' })) {
+        try { Enable-ScheduledTask -InputObject $tk -ErrorAction Stop | Out-Null; $n++ } catch { }
+    }
+    Write-Output ("{0} Office Startup Boost task(s) re-enabled (default)." -f $n)
+}
+### END

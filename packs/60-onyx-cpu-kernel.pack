@@ -1,0 +1,206 @@
+### TWEAK
+# NAME: CPU energy preference - maximum performance when plugged in
+# CAT: Power & CPU
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: Sets the hidden Energy Performance Preference (EPP) of the active plan to 0 for all core types on AC power. Intel Speed Shift and AMD CPPC use EPP to decide how fast to raise clocks, so cores ramp up immediately instead of easing in. Trade-off: higher idle clocks, power draw and heat. Battery behaviour is unchanged.
+# APPLY
+$s='54533251-82be-4824-96c1-47b60b740d00'
+foreach ($g in '36687f9e-e3a5-4dbf-b1dc-15eb381c6863','36687f9e-e3a5-4dbf-b1dc-15eb381c6864') { powercfg /setacvalueindex scheme_current $s $g 0 2>$null | Out-Null }
+powercfg /setactive scheme_current 2>$null | Out-Null
+Write-Output 'CPU energy preference set to maximum performance (AC)'
+# REVERT
+$s='54533251-82be-4824-96c1-47b60b740d00'; $a=[regex]::Match((powercfg /getactivescheme | Out-String),'[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}').Value
+foreach ($x in @(@('36687f9e-e3a5-4dbf-b1dc-15eb381c6863',33),@('36687f9e-e3a5-4dbf-b1dc-15eb381c6864',33))) {
+    $k="HKLM:\SYSTEM\CurrentControlSet\Control\Power\PowerSettings\$s\$($x[0])\DefaultPowerSchemeValues"; $d=$null
+    if ($a) { $d=Get-ItemProperty "$k\$a" -ErrorAction SilentlyContinue }
+    if (-not $d -or $null -eq $d.ACSettingIndex) { $d=Get-ItemProperty "$k\381b4222-f694-41f0-9685-ff5bb260df2e" -ErrorAction SilentlyContinue }
+    $v=$x[1]; if ($d -and $null -ne $d.ACSettingIndex) { $v=$d.ACSettingIndex }
+    powercfg /setacvalueindex scheme_current $s $x[0] $v 2>$null | Out-Null
+}
+powercfg /setactive scheme_current 2>$null | Out-Null
+Write-Output 'CPU energy preference restored to the plan default'
+### END
+### TWEAK
+# NAME: Full CPU clocks and cores on clicks, taps and Enter presses
+# CAT: Power & CPU
+# RISK: Safe
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: Raises the hidden latency-sensitivity hint targets to 100% performance and 100% unparked cores (P- and E-cores) on AC power, plus the hint EPP to 0 on Windows 11 24H2+. Windows raises this hint on mouse-button, touch and Enter-key events that precede latency-sensitive work; stock targets are 99% clocks, only part of the cores and half-speed E-cores. Trade-off: brief extra power during those bursts only.
+# APPLY
+$s='54533251-82be-4824-96c1-47b60b740d00'
+foreach ($g in '619b7505-003b-4e82-b7a6-4dd29c300971','619b7505-003b-4e82-b7a6-4dd29c300972','616cdaa5-695e-4545-97ad-97dc2d1bdd88','616cdaa5-695e-4545-97ad-97dc2d1bdd89') { powercfg /setacvalueindex scheme_current $s $g 100 2>$null | Out-Null }
+foreach ($al in 'LATENCYHINTEPP','LATENCYHINTEPP1') { powercfg /setacvalueindex scheme_current $s $al 0 2>$null | Out-Null }
+powercfg /setactive scheme_current 2>$null | Out-Null
+Write-Output 'Latency-sensitivity hint set to 100% clocks and cores (AC)'
+# REVERT
+$s='54533251-82be-4824-96c1-47b60b740d00'; $a=[regex]::Match((powercfg /getactivescheme | Out-String),'[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}').Value
+$list=@(@('619b7505-003b-4e82-b7a6-4dd29c300971',99),@('619b7505-003b-4e82-b7a6-4dd29c300972',50),@('616cdaa5-695e-4545-97ad-97dc2d1bdd88',50),@('616cdaa5-695e-4545-97ad-97dc2d1bdd89',0))
+foreach ($al in 'LATENCYHINTEPP','LATENCYHINTEPP1') { $g=[regex]::Matches((powercfg /qh scheme_current $s $al 2>$null | Out-String),'[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}') | ForEach-Object { $_.Value.ToLower() } | Where-Object { $_ -ne $s -and $_ -ne ([string]$a).ToLower() } | Select-Object -First 1; if ($g) { $list += ,@($g,$null) } }
+foreach ($x in $list) {
+    $k="HKLM:\SYSTEM\CurrentControlSet\Control\Power\PowerSettings\$s\$($x[0])\DefaultPowerSchemeValues"; $d=$null
+    if ($a) { $d=Get-ItemProperty "$k\$a" -ErrorAction SilentlyContinue }
+    if (-not $d -or $null -eq $d.ACSettingIndex) { $d=Get-ItemProperty "$k\381b4222-f694-41f0-9685-ff5bb260df2e" -ErrorAction SilentlyContinue }
+    $v=$x[1]; if ($d -and $null -ne $d.ACSettingIndex) { $v=$d.ACSettingIndex }
+    if ($null -ne $v) { powercfg /setacvalueindex scheme_current $s $x[0] $v 2>$null | Out-Null }
+}
+powercfg /setactive scheme_current 2>$null | Out-Null
+Write-Output 'Latency-sensitivity hint restored to the plan default'
+### END
+### TWEAK
+# NAME: Limit CPU sleep to the shallowest idle state (C1)
+# CAT: Power & CPU
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: Sets the hidden 'processor idle state maximum' to 1 on AC power, so Windows only puts idle cores into C1 instead of deeper C-states. Waking from C1 takes about a microsecond versus tens to hundreds for deep states, which trims DPC and input latency. Milder than disabling idle entirely. Trade-off: higher idle power and heat; on some CPUs less single-core turbo headroom.
+# APPLY
+powercfg /setacvalueindex scheme_current 54533251-82be-4824-96c1-47b60b740d00 9943e905-9a30-4ec1-9b99-44dd3b76f7a2 1 2>$null | Out-Null
+powercfg /setactive scheme_current 2>$null | Out-Null
+Write-Output 'CPU idle limited to C1 (AC)'
+# REVERT
+$s='54533251-82be-4824-96c1-47b60b740d00'; $a=[regex]::Match((powercfg /getactivescheme | Out-String),'[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}').Value
+foreach ($x in @(,@('9943e905-9a30-4ec1-9b99-44dd3b76f7a2',0))) {
+    $k="HKLM:\SYSTEM\CurrentControlSet\Control\Power\PowerSettings\$s\$($x[0])\DefaultPowerSchemeValues"; $d=$null
+    if ($a) { $d=Get-ItemProperty "$k\$a" -ErrorAction SilentlyContinue }
+    if (-not $d -or $null -eq $d.ACSettingIndex) { $d=Get-ItemProperty "$k\381b4222-f694-41f0-9685-ff5bb260df2e" -ErrorAction SilentlyContinue }
+    $v=$x[1]; if ($d -and $null -ne $d.ACSettingIndex) { $v=$d.ACSettingIndex }
+    powercfg /setacvalueindex scheme_current $s $x[0] $v 2>$null | Out-Null
+}
+powercfg /setactive scheme_current 2>$null | Out-Null
+Write-Output 'CPU idle state limit removed (plan default)'
+### END
+### TWEAK
+# NAME: Hybrid CPU - prefer P-cores for game and app threads
+# CAT: CPU (vendor)
+# RISK: Medium
+# CPU: Intel
+# GPU: All
+# OS: All
+# DESC: Sets the hidden heterogeneous scheduling policies (long- and short-running threads) to 'Prefer performant processors' on AC power. On Intel 12th gen+ / Core Ultra hybrid CPUs the scheduler then places work on P-cores first and only spills to E-cores when P-cores are busy, avoiding game threads landing on slower E-cores. No effect on non-hybrid CPUs. Trade-off: more power.
+# APPLY
+$s='54533251-82be-4824-96c1-47b60b740d00'
+foreach ($g in '93b8b6dc-0698-4d1c-9ee4-0644e900c85d','bae08b81-2d5e-4688-ad6a-13243356654b') { powercfg /setacvalueindex scheme_current $s $g 2 2>$null | Out-Null }
+powercfg /setactive scheme_current 2>$null | Out-Null
+Write-Output 'Hybrid scheduling set to prefer P-cores (AC)'
+# REVERT
+$s='54533251-82be-4824-96c1-47b60b740d00'; $a=[regex]::Match((powercfg /getactivescheme | Out-String),'[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}').Value
+foreach ($x in @(@('93b8b6dc-0698-4d1c-9ee4-0644e900c85d',5),@('bae08b81-2d5e-4688-ad6a-13243356654b',5))) {
+    $k="HKLM:\SYSTEM\CurrentControlSet\Control\Power\PowerSettings\$s\$($x[0])\DefaultPowerSchemeValues"; $d=$null
+    if ($a) { $d=Get-ItemProperty "$k\$a" -ErrorAction SilentlyContinue }
+    if (-not $d -or $null -eq $d.ACSettingIndex) { $d=Get-ItemProperty "$k\381b4222-f694-41f0-9685-ff5bb260df2e" -ErrorAction SilentlyContinue }
+    $v=$x[1]; if ($d -and $null -ne $d.ACSettingIndex) { $v=$d.ACSettingIndex }
+    powercfg /setacvalueindex scheme_current $s $x[0] $v 2>$null | Out-Null
+}
+powercfg /setactive scheme_current 2>$null | Out-Null
+Write-Output 'Hybrid scheduling restored to Automatic'
+### END
+### TWEAK
+# NAME: Hybrid CPU - keep E-cores unparked and at full speed
+# CAT: CPU (vendor)
+# RISK: Medium
+# CPU: Intel
+# GPU: All
+# OS: All
+# DESC: Sets the hidden E-core (efficiency class 1) parking minimum to 100% and their initial unpark performance to 100% on AC power. By default Balanced may park every E-core and wakes them at half speed, adding a delay when background load spills off the P-cores mid-game. Complements the existing 'disable core parking' tweak, which only covers P-cores. Trade-off: higher idle power.
+# APPLY
+$s='54533251-82be-4824-96c1-47b60b740d00'
+foreach ($g in '0cc5b647-c1df-4637-891a-dec35c318584','1facfc65-a930-4bc5-9f38-504ec097bbc0') { powercfg /setacvalueindex scheme_current $s $g 100 2>$null | Out-Null }
+powercfg /setactive scheme_current 2>$null | Out-Null
+Write-Output 'E-cores kept unparked at full speed (AC)'
+# REVERT
+$s='54533251-82be-4824-96c1-47b60b740d00'; $a=[regex]::Match((powercfg /getactivescheme | Out-String),'[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}').Value
+foreach ($x in @(@('0cc5b647-c1df-4637-891a-dec35c318584',0),@('1facfc65-a930-4bc5-9f38-504ec097bbc0',50))) {
+    $k="HKLM:\SYSTEM\CurrentControlSet\Control\Power\PowerSettings\$s\$($x[0])\DefaultPowerSchemeValues"; $d=$null
+    if ($a) { $d=Get-ItemProperty "$k\$a" -ErrorAction SilentlyContinue }
+    if (-not $d -or $null -eq $d.ACSettingIndex) { $d=Get-ItemProperty "$k\381b4222-f694-41f0-9685-ff5bb260df2e" -ErrorAction SilentlyContinue }
+    $v=$x[1]; if ($d -and $null -ne $d.ACSettingIndex) { $v=$d.ACSettingIndex }
+    powercfg /setacvalueindex scheme_current $s $x[0] $v 2>$null | Out-Null
+}
+powercfg /setactive scheme_current 2>$null | Out-Null
+Write-Output 'E-core parking restored to the plan default'
+### END
+### TWEAK
+# NAME: Faster CPU clock ramp-up for OS-managed frequency
+# CAT: Power & CPU
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: Copies the High Performance plan's frequency-selection policy into the active plan on AC: 'Rocket' increase policy (jump straight to max instead of stepping), 'Single' step decrease and a 10% decrease threshold. Only applies when Windows, not the CPU, picks clocks (autonomous mode off, older CPUs, or CPPC disabled in BIOS). Trade-off: clocks stay high longer, more power.
+# APPLY
+$s='54533251-82be-4824-96c1-47b60b740d00'
+foreach ($x in @(@('465e1f50-b610-473a-ab58-00d1077dc418',2),@('40fbefc7-2e9d-4d25-a185-0cfd8574bac6',1),@('12a0ab44-fe28-4fa9-b3bd-4b64f44960a6',10))) { powercfg /setacvalueindex scheme_current $s $x[0] $x[1] 2>$null | Out-Null }
+powercfg /setactive scheme_current 2>$null | Out-Null
+Write-Output 'Fast clock ramp policy applied (AC)'
+# REVERT
+$s='54533251-82be-4824-96c1-47b60b740d00'; $a=[regex]::Match((powercfg /getactivescheme | Out-String),'[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}').Value
+foreach ($x in @(@('465e1f50-b610-473a-ab58-00d1077dc418',0),@('40fbefc7-2e9d-4d25-a185-0cfd8574bac6',0),@('12a0ab44-fe28-4fa9-b3bd-4b64f44960a6',20))) {
+    $k="HKLM:\SYSTEM\CurrentControlSet\Control\Power\PowerSettings\$s\$($x[0])\DefaultPowerSchemeValues"; $d=$null
+    if ($a) { $d=Get-ItemProperty "$k\$a" -ErrorAction SilentlyContinue }
+    if (-not $d -or $null -eq $d.ACSettingIndex) { $d=Get-ItemProperty "$k\381b4222-f694-41f0-9685-ff5bb260df2e" -ErrorAction SilentlyContinue }
+    $v=$x[1]; if ($d -and $null -ne $d.ACSettingIndex) { $v=$d.ACSettingIndex }
+    powercfg /setacvalueindex scheme_current $s $x[0] $v 2>$null | Out-Null
+}
+powercfg /setactive scheme_current 2>$null | Out-Null
+Write-Output 'Clock ramp policy restored to the plan default'
+### END
+### TWEAK
+# NAME: Stop Windows using clock-modulation throttling (T-states)
+# CAT: Power & CPU
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: Sets the hidden 'Allow throttle states' option to Off on AC power, so Windows' performance-state engine stops using ACPI T-states (clock modulation that duty-cycles the core clock), which can cause frame-time spikes under thermal or power pressure. Only matters where firmware exposes T-states (mostly laptops and older platforms); no effect elsewhere. CPU hardware thermal protection still applies. Trade-off: less OS-side passive cooling.
+# APPLY
+powercfg /setacvalueindex scheme_current 54533251-82be-4824-96c1-47b60b740d00 3b04d4fd-1cc7-4f23-ab1c-d1337819c4bb 0 2>$null | Out-Null
+powercfg /setactive scheme_current 2>$null | Out-Null
+Write-Output 'CPU throttle states disabled (AC)'
+# REVERT
+$s='54533251-82be-4824-96c1-47b60b740d00'; $a=[regex]::Match((powercfg /getactivescheme | Out-String),'[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}').Value
+foreach ($x in @(,@('3b04d4fd-1cc7-4f23-ab1c-d1337819c4bb',2))) {
+    $k="HKLM:\SYSTEM\CurrentControlSet\Control\Power\PowerSettings\$s\$($x[0])\DefaultPowerSchemeValues"; $d=$null
+    if ($a) { $d=Get-ItemProperty "$k\$a" -ErrorAction SilentlyContinue }
+    if (-not $d -or $null -eq $d.ACSettingIndex) { $d=Get-ItemProperty "$k\381b4222-f694-41f0-9685-ff5bb260df2e" -ErrorAction SilentlyContinue }
+    $v=$x[1]; if ($d -and $null -ne $d.ACSettingIndex) { $v=$d.ACSettingIndex }
+    powercfg /setacvalueindex scheme_current $s $x[0] $v 2>$null | Out-Null
+}
+powercfg /setactive scheme_current 2>$null | Out-Null
+Write-Output 'CPU throttle states restored to Automatic'
+### END
+### TWEAK
+# NAME: Power mode - Best performance when plugged in
+# CAT: Windows 11
+# RISK: Medium
+# CPU: All
+# GPU: All
+# OS: Windows 11
+# DESC: Sets the Windows 11 power mode (Settings > System > Power) to 'Best performance' for AC power through the documented PowerSetUserConfiguredACPowerMode API. On the Balanced plan this overlay raises boost and energy-preference targets without switching plans; it is ignored while High/Ultimate Performance plans are active. Trade-off: more power and heat on AC.
+# APPLY
+if (-not ('OnyxPwrMode.Api' -as [type])) { Add-Type -Namespace OnyxPwrMode -Name Api -MemberDefinition '[DllImport("powrprof.dll")] public static extern uint PowerSetUserConfiguredACPowerMode(ref Guid mode);' }
+$g=[guid]'ded574b5-45a0-4f42-8737-46345c09c238'
+try { $r=[OnyxPwrMode.Api]::PowerSetUserConfiguredACPowerMode([ref]$g); if ($r -eq 0) { Write-Output 'Power mode (AC) set to Best performance' } else { Write-Output "Power mode change refused (code $r)" } } catch { Write-Output 'Power mode API not available on this Windows build' }
+# REVERT
+if (-not ('OnyxPwrMode.Api' -as [type])) { Add-Type -Namespace OnyxPwrMode -Name Api -MemberDefinition '[DllImport("powrprof.dll")] public static extern uint PowerSetUserConfiguredACPowerMode(ref Guid mode);' }
+$g=[guid]::Empty
+try { $r=[OnyxPwrMode.Api]::PowerSetUserConfiguredACPowerMode([ref]$g); if ($r -eq 0) { Write-Output 'Power mode (AC) restored to Balanced' } else { Write-Output "Power mode change refused (code $r)" } } catch { Write-Output 'Power mode API not available on this Windows build' }
+### END
+### TWEAK
+# NAME: Stop Windows pre-launching Store apps in the background
+# CAT: Memory & System
+# RISK: Safe
+# CPU: All
+# GPU: All
+# OS: All
+# DESC: Turns off the Memory Manager agent's application pre-launch (Disable-MMAgent -ApplicationPreLaunch). Windows otherwise predicts which Store/UWP apps you will open and starts them suspended in the background, costing CPU, RAM and disk activity at logon and idle. Trade-off: those apps open slightly slower the first time. Needs the SysMain service running to change.
+# APPLY
+try { Disable-MMAgent -ApplicationPreLaunch -ErrorAction Stop; Write-Output 'App pre-launch disabled' } catch { Write-Output 'App pre-launch not changed (the SysMain service must be running)' }
+# REVERT
+try { Enable-MMAgent -ApplicationPreLaunch -ErrorAction Stop; Write-Output 'App pre-launch re-enabled (Windows default)' } catch { Write-Output 'App pre-launch not changed (the SysMain service must be running)' }
+### END
