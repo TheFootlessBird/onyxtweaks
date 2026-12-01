@@ -2,7 +2,7 @@
 # - 3 GLOBAL tiers (Base Profile, every game inherits): npi-tier-normal / -medium / -aggressive
 # - game profiles that attach to the driver's OWN profile for the game exe: npi-game-<slug>
 # - exact revert: before any write the current state of every touched key is saved to
-#   data\npi-backup\<profile>-<hash>.json; revert re-imports the old values and deletes keys that were unset.
+#   npi-backup\<profile>-<hash>.json under the writable state folder; revert re-imports the old values and deletes keys that were unset.
 #
 # Apply (UI thread, typically 2-5 s):
 #   1. a small NVAPI helper (Add-Type, compiled once per session) resolves the profile that owns the game exe
@@ -33,7 +33,10 @@ Set-Item -Path 'function:Get-OnyxNpiRoot' -Value ([ScriptBlock]::Create("'" + $N
 
 function Get-OnyxNpiExe { return (Join-Path (Get-OnyxNpiRoot) 'tools\npi\nvidiaProfileInspector.exe') }
 function Get-OnyxNpiDir([string]$Sub) {
-    $d = Join-Path (Get-OnyxNpiRoot) $Sub
+    $base = $script:StateDir
+    if (-not $base) { $base = Join-Path (Get-OnyxNpiRoot) 'data' }
+    $leaf = $Sub -replace '^data[\\/]', ''
+    $d = Join-Path $base $leaf
     [void][IO.Directory]::CreateDirectory($d)
     return $d
 }
@@ -777,7 +780,7 @@ function Get-OnyxNpiStatus {
 & {
     $npiGpu = 'GPU (vendor)'
     $npiRevertG = 'Invoke-OnyxNpiRevert -Target global -ThrowOnFail -FromTweak -Owner '
-    Add-Tweak 'npi-tier-normal' $npiGpu 'NVIDIA profile tier: Normal (lower latency, no visual change)' 'All' 'NVIDIA' 'All' 'Safe' 'Writes the NVIDIA GLOBAL profile that every game inherits: Power management = Prefer maximum performance, Low Latency Mode = On (1 queued frame), Shader cache = On + Unlimited size, Preferred refresh rate = Highest available, Threaded optimisation = Auto. V-Sync and every image-quality setting stay as you had them, so G-SYNC/FreeSync setups are safe. Honest expectation: lower and steadier input latency and fewer shader-compile / clock-ramp stutters - a driver profile does not add big FPS on its own. ONYX saves your current values first (data\npi-backup) and Revert puts each one back exactly, even after switching tiers back and forth. Picking another tier replaces this one; applies from the next game launch.' 'Invoke-OnyxNpiTier -Tier Normal -ThrowOnFail -FromTweak' ($npiRevertG + 'npi-tier-normal')
+    Add-Tweak 'npi-tier-normal' $npiGpu 'NVIDIA profile tier: Normal (lower latency, no visual change)' 'All' 'NVIDIA' 'All' 'Safe' 'Writes the NVIDIA GLOBAL profile that every game inherits: Power management = Prefer maximum performance, Low Latency Mode = On (1 queued frame), Shader cache = On + Unlimited size, Preferred refresh rate = Highest available, Threaded optimisation = Auto. V-Sync and every image-quality setting stay as you had them, so G-SYNC/FreeSync setups are safe. Honest expectation: lower and steadier input latency and fewer shader-compile / clock-ramp stutters - a driver profile does not add big FPS on its own. ONYX saves your current values first (in the writable state folder) and Revert puts each one back exactly, even after switching tiers back and forth. Picking another tier replaces this one; applies from the next game launch.' 'Invoke-OnyxNpiTier -Tier Normal -ThrowOnFail -FromTweak' ($npiRevertG + 'npi-tier-normal')
     Add-Tweak 'npi-tier-medium' $npiGpu 'NVIDIA profile tier: Medium (Normal + invisible quality-for-FPS trades)' 'All' 'NVIDIA' 'All' 'Safe' 'Everything in Normal, plus: Low Latency Mode = Ultra, Threaded optimisation = On, V-Sync = Force off, Texture filtering quality = Performance with trilinear + anisotropic filter/sample optimisations On, AF and AA left to the game, and driver-forced Ambient Occlusion / FXAA / MFAA / old NVCP sharpening switched off. Visual cost: slight texture shimmer on surfaces at steep angles that most people never notice; gain: a few % FPS in texture-heavy scenes plus lower latency. G-SYNC/FreeSync users: V-Sync is forced off here, so stay on Normal. Revert restores your previous values exactly; picking another tier replaces this one.' 'Invoke-OnyxNpiTier -Tier Medium -ThrowOnFail -FromTweak' ($npiRevertG + 'npi-tier-medium')
     Add-Tweak 'npi-tier-aggressive' $npiGpu 'NVIDIA profile tier: Aggressive (max FPS, visibly lower quality)' 'All' 'NVIDIA' 'All' 'Medium' 'Everything in Medium, plus visible trades: Texture filtering = High performance, anisotropic filtering forced to 2x (blurrier floors and roads at a distance), MSAA forced off where the driver can still override it (DX9/older titles; DX11/12 games ignore this), and the DLSS Super Resolution override set to Performance (50% render scale) for games where you turn DLSS on and the driver allows the override. That DLSS override is the only item here that can give a large FPS jump - the image gets noticeably softer. Not for G-SYNC users (V-Sync forced off). Revert restores your previous values exactly.' 'Invoke-OnyxNpiTier -Tier Aggressive -ThrowOnFail -FromTweak' ($npiRevertG + 'npi-tier-aggressive')
 
@@ -811,7 +814,7 @@ function Get-OnyxNpiStatus {
 
     # entries whose backup is still on disk are active (survives an app restart)
     try {
-        $bdir = Join-Path (Get-OnyxNpiRoot) 'data\npi-backup'
+        $bdir = Get-OnyxNpiDir 'data\npi-backup'
         if ([IO.Directory]::Exists($bdir)) {
             $owners = @{}
             foreach ($f in [IO.Directory]::GetFiles($bdir, '*.json')) { try { $j = [IO.File]::ReadAllText($f) | ConvertFrom-Json; if ($j.Owner) { $owners[[string]$j.Owner] = $true } } catch { } }

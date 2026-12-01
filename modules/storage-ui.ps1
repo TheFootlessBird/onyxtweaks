@@ -9,8 +9,8 @@ if ($onyxModPath -and $script:Storage -is [hashtable]) {
     $stPro = & $onyxModPath
     if ($stPro -is [hashtable]) { foreach ($k in @($stPro.Keys)) { $script:Storage[$k] = $stPro[$k] } }
 }
-$script:HistoryPath = Join-Path $Root 'data\history.jsonl'
-$script:StStartupBackup = Join-Path $Root 'data\startup-backup.json'
+$script:HistoryPath = Join-Path $script:StateDir 'history.jsonl'
+$script:StStartupBackup = Join-Path $script:StateDir 'startup-backup.json'
 $script:StCancel = $false
 $script:StActiveTab = 'Deep'
 $script:JunkCollapsed = $script:JunkCollapsed
